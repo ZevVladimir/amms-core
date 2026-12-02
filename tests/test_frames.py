@@ -266,6 +266,55 @@ def test_to_dict_rot_steps_are_json_and_rebuild_rotation():
     assert d["pa_convention"] == "bar"
 
 
+# --- to_box / from_dict: going back from a cached product to box coordinates ---
+
+
+def test_to_box_inverts_positions():
+    # rotation and translation must be undone in reverse order; a non-zero centre and a tilted
+    # axis make either wrong order (or R instead of R^T) visible
+    pos, vel = _disk((0.3, -0.5, 0.8))
+    for f in (fr.Frame.from_tracers(pos, vel), _frame()):
+        np.testing.assert_allclose(f.to_box(f.positions(pos)), pos, atol=1e-10)
+        q = RNG.normal(size=(50, 3))
+        np.testing.assert_allclose(f.positions(f.to_box(q)), q, atol=1e-10)
+
+
+def test_from_dict_round_trips_through_json():
+    # product meta is stored as JSON, so the round trip has to survive it
+    import json
+
+    pos, vel = _disk((0.3, -0.5, 0.8))
+    f = fr.Frame.from_tracers(pos, vel, tracers="disk").rotated_z(
+        0.6, purpose="bar", pa_convention="bar"
+    )
+    g = fr.Frame.from_dict(json.loads(json.dumps(f.to_dict())))
+    for name in ("center", "v_center", "rotation"):
+        np.testing.assert_allclose(getattr(g, name), getattr(f, name), atol=1e-14)
+    assert g.rot_steps == f.rot_steps
+    assert (g.tracers, g.r_axis, g.pa_convention) == (f.tracers, f.r_axis, f.pa_convention)
+
+
+def test_from_dict_accepts_frames_written_before_rot_steps():
+    # products written before 2026-11-19 have no rot_steps / pa_convention keys
+    pos, vel = _disk((0.3, -0.5, 0.8))
+    f = fr.Frame.from_tracers(pos, vel)
+    d = f.to_dict()
+    del d["rot_steps"], d["pa_convention"]
+    g = fr.Frame.from_dict(d)
+    assert g.rot_steps == ()
+    assert g.pa_convention == ""
+    np.testing.assert_allclose(g.positions(pos), f.positions(pos), atol=1e-12)
+
+
+def test_from_dict_refuses_steps_that_disagree_with_rotation():
+    # a hand-edited or corrupted meta must not load as a silently different frame
+    pos, vel = _disk((0.3, -0.5, 0.8))
+    d = fr.Frame.from_tracers(pos, vel).to_dict()
+    d["rot_steps"][0]["angle_deg"] += 1.0
+    with pytest.raises(ValueError, match="rot_steps"):
+        fr.Frame.from_dict(d)
+
+
 # --- B12 Model 2 LMC, snapshot_069 (newstars_lmc-069.h5 meta, regenerated 2026-11-19) ---
 
 B12_LMC_069_ROTATION = np.array(

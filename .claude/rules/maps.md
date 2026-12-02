@@ -4,6 +4,9 @@ paths:
   - "src/amms/core/analysis/frames.py"
   - "src/amms/core/plotting/maps.py"
   - "src/amms/core/products.py"
+  - "src/amms/core/analysis/sky.py"
+  - "src/amms/core/analysis/sfr.py"
+  - "src/amms/core/datasets/patel2020.py"
 ---
 
 # Analysis/plotting layer (built 2026-09-04)
@@ -47,3 +50,33 @@ paths:
   pipeline (`fourier_phase`) is unbinned.
 - `fourier_phase` amplitude is |C_m|/C_0 (N-body particle convention) = **half** the A in
   Σ₀[1 + A cos m(φ−φ_m)]. Check the convention before comparing A₂ with a paper.
+
+## Sky chain (verified 2026-12-02, astropy 8.0.3 in a scratch venv — laptop venv has none)
+
+- **B12 box / Patel+2020 axes = astropy `Galactocentric`**: +x Sun→GC (Sun at x = −R0),
+  +y along solar rotation, +z NGP (Patel quotes Kallivayalil's definition verbatim). Sign
+  controls: flipping y or z sends the LMC/SMC >20° off; **flipping x moves the LMC only ~2°**
+  (its x ≈ −1), so the SMC is what pins x (x-flip → 58°, −50°). The `sky.py` docstring's
+  "x toward Sun's projection" is wrong; the code is fine. B12 has no MW particles → MW_CENTER = 0.
+- **Patel+2020 solar params:** paper states only V_c(8.29 kpc) ≈ 239 + Schönrich (11.1, 12.24,
+  7.25); **R0 = 8.29, z_sun = 0** reproduces LMC Table 2 from Table 1 (78.76, −69.19, DM 18.50)
+  to 0.01 kpc (inferred, not stated). Its SMC row is ~1 kpc off its own Table 1 under any R0 —
+  unexplained, don't chase.
+- **`patel2020.LMC_CENTER` z = −26.83 is a typo; Table 2 (arXiv v2) and the recomputation give
+  −27.83.** Typo shifts the sky LMC 0.95° (→ 81.44, −69.38) and the anchor 5.27 → 4.65 kpc.
+  Confirm against the ApJ PDF once.
+- B12 M2 069 LMC centre, unanchored, default astropy → (64.3°, −69.2°, 48.8 kpc): **5.8° west of
+  the real LMC.** SMC → (35.3°, −69.1°, 54.4) — 8° off.
+- **Lon/lat pixel solid angle = Δlon·(sin δ_hi − sin δ_lo)**, not Δlon·Δδ (overstates area by
+  1/cos δ: 2.89× at δ = −69.75). cos-midpoint form agrees to 3e-6 at 0.5° pixels; use the exact form.
+  `sfr_maps_b12` window (40–80, −77…−60, 0.5°) → 29×34, flat pixel 0.690 deg², true 0.229–0.496.
+- **Double-division bug fixed in b4b2d7c** (`_reduce2d(per_area=False)` + solid-angle divide in
+  `project_lonlat`). Pinned by `tests/test_maps.py` with **non-1° pixels** — at 1°×1° a leftover
+  flat divide is ×1 and invisible. Every radec npz/figure before b4b2d7c (incl. the 2026-11-12
+  `b12_analysis` push) is normalised wrong, no meta marker → regenerate. `Map2D.pixel_area` is
+  still flat for lonlat.
+- Sky SFR slices are built in the notebook from `newstars` (`Frame.from_dict(meta["frame"]).to_box`
+  → RA/Dec → `sfr_age_slices`), not cached; figures `ext_b12-model{N}/figures/
+  sfr-radec-slices_{galaxy}-069.png` (user-approved 2026-12-02). Mazzi+2021 age edges.
+  `tests/test_sky.py` skips on the laptop (sky.py imports astropy at module top).
+- LMC at 50.12 kpc: 1° = 0.875 kpc, 1 deg² = 0.765 kpc² (plane ⊥ LOS; projected, not face-on).

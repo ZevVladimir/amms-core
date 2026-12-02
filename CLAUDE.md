@@ -201,6 +201,18 @@ AREPOs share most filenames). Line numbers are against these commits:
   site). Reads catalog + products only. Frozen; the product contract is not.
 - Releases go to `/groups` or `/rental` + Zenodo, never `/xdisk`. `ext_*` never released
   without owner permission. PI sign-off is a human step.
+- **Internal shares ≠ releases (decided 2026-12-02).** B12 work goes to collaborators via
+  `~/b12_analysis` (github `Besla-Team/b12_analysis`, private; Besla = B12 owner, so `ext_b12`
+  is fine there). One topic dir per analysis, updated in place + git tag per share: README,
+  notebook committed *with outputs* (read tier), `figures/`, `requirements.txt` +
+  `constraints.txt`, tracked `DATA.sha256` + `.gitignore` (current excludes sit in
+  `.git/info/exclude` → never pushed, so the 2026-11-12 push can't rerun). Rerun tier: frozen
+  product copy at `/groups/gbesla/zvladimir/shared/<dataset_id>/<kind>_<qualifier>.h5`, run with
+  `AMMS_PRODUCTS=<that root>`. The notebook lives **only** in b12_analysis (move out of lmcsmcmw;
+  batch scripts stay). Figures' `savefig extra["inputs"]` lists product paths → future
+  `amms share` tool after two manual shares. amms-core access: rec. private + read
+  collaborators, git-sha pin instead of the unversioned `0.1.0` wheel — **user undecided**;
+  never public without reviewing tracked `.claude/` notes.
 
 ## Invariants — violating these is a bug
 

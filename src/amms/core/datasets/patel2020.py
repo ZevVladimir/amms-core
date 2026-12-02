@@ -6,7 +6,7 @@ Specifically cartesian galactocentric satellite galaxy centers from Table 2
 
 from __future__ import annotations
 
-LMC_CENTER = (-1.06, -41.05, -26.83)  # kpc
+LMC_CENTER = (-1.06, -41.05, -27.83)  # kpc
 LMC_CENTER_ERR = (0.33, 1.89, 1.28)
 
 LMC_CENTER_VEL = (-57.6, -225.96, 221.16)  # km/s
