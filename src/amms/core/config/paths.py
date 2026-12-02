@@ -64,6 +64,11 @@ def machine_root(tier: str, machine: str | None = None) -> Path:
 
 
 def products_root(machine: str | None = None) -> Path:
+    # Explicit override for read-only trees: used for frozen shared copies (stored in /groups/.../shared)
+    # and for off-Puma mirrors. No products get written here so they should not be taken as a source of truth
+    env = os.environ.get("AMMS_PRODUCTS")
+    if env:
+        return Path(env)
     return machine_root("xdisk_own", machine) / "products"
 
 
