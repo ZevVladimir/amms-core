@@ -54,6 +54,21 @@ def sky_bins(
     return nx, ny
 
 
+def sky_window(lon_c, lat_c, half_width_deg, half_height_deg):
+    """
+    Gives lon/lat ranges for a box centered on the passed (lon_c, lat_c), the sides are in true angular degrees
+        lon span is stretched by 1/cos(lat_c)
+    Limits:
+        flat-sky: one aspect at lat_c
+        no handling of the RA wrap at +-180 (radec_from_galactocentric() handles this by wrapping RA to [-180, 180))
+    """
+    a = sky_aspect(lat_c)
+    return (
+        (lon_c - half_width_deg * a, lon_c + half_width_deg * a),
+        (lat_c - half_height_deg, lat_c + half_height_deg),
+    )
+
+
 def radec_from_galactocentric(
     pos_mw_kpc: np.ndarray, **galactocentric_frame_kwargs
 ) -> tuple[np.ndarray, np.ndarray]:

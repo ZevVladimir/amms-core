@@ -359,6 +359,15 @@ class Frame:
         # Returns the input positions with the Frame's corrections
         return translate(pos, -self.center) @ self.rotation.T
 
+    def to_box(self, pos: np.ndarray) -> np.ndarray:
+        """
+        Inverse of positions()
+        Converts from frame coords -> box coords
+        Undoes the rotation first and then the translation
+        R orthonormal so R^-1 = R^T
+        """
+        return translate(np.asarray(pos, dtype=float) @ self.rotation, self.center)
+
     def velocities(self, vel: np.ndarray) -> np.ndarray:
         # Returns the input velocities with the Frame's corrections
         return (np.asarray(vel, dtype=float) - self.v_center) @ self.rotation.T
@@ -379,6 +388,24 @@ class Frame:
                 for s in self.rot_steps
             ],
         }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> Frame:
+        """
+        Inverse of to_dict
+        __pos_init__ re-checks rot_steps against rotation for free
+        """
+        return cls(
+            d["center"],
+            d["v_center"],
+            d["rotation"],
+            tracers=d.get("tracers", ""),
+            r_axis=d.get("r_axis"),
+            rot_steps=tuple(
+                RotStep(s["axis"], s["angle_deg"], s["purpose"]) for s in d.get("rot_steps", ())
+            ),
+            pa_convention=d.get("pa_convention", ""),
+        )
 
 
 def translate(pos: np.ndarray, offset: np.ndarray) -> np.ndarray:

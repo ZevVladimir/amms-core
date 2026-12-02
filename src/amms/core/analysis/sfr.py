@@ -12,6 +12,8 @@ DIFFERENT results from the two methods
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 
 from amms.core.analysis.maps import Map2D, project_lonlat, project_map
@@ -21,6 +23,7 @@ __all__ = [
     "SFR_UNIT_SKY",
     "lookback_edges",
     "sfh",
+    "sfr_age_slices",
     "sfr_map_from_gas",
     "sfr_map_from_young_stars",
     "sfr_sky_map_from_young_stars",
@@ -197,3 +200,15 @@ def sfh(
     )
 
     return edges, total / (np.diff(edges) * 1e9)
+
+
+def sfr_age_slices(estimator, *coords, mass, age, edges_gyr, **map_kw) -> list[Map2D]:
+    """
+    One Sigma_SFR map per age bin [edges[i], edges[i+1]]
+    estimator: sfr_map_from_young_stars (coords = pos) or sfr_sky_map_from_young_stars (coords = lon, lat)
+    """
+    edges = np.asarray(edges_gyr, dtype=float)
+    return [
+        estimator(*coords, mass, age, dt=hi - lo, age_min=lo, **map_kw)
+        for lo, hi in itertools.pairwise(edges)
+    ]

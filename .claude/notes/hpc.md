@@ -15,13 +15,14 @@ Read before proposing shell commands for Puma, venv/kernel changes, or env debug
   name `vscode`; 1 node, 4 CPUs, 4 h, paid partition. **Windfall rejected deliberately**
   (preemptible) — don't suggest it. End with `scancel -n vscode`; never propose leaving
   one running; prefer `sbatch`.
-- **New-machine setup lives in `github.com/ZevVladimir/dotfiles` (private, `~/dotfiles`)**:
-  README steps, `ssh/config.puma` (Included from `~/.ssh/config`, not copied),
-  `bin/hpc-dev` (symlinked), reference copy of `puma/vscode-hold.slurm`. Point users
-  there; edit the repo, not per-machine copies. Desktop (`zvladimi@…whitenoisemachine4000`)
-  set up 2026-11-11; hang there was a hand-copied `puma` block missing `ProxyJump`.
-  Laptop still uses inline blocks + `~/bin/hpc-dev` with the `[[ -S glob ]]` bug
-  (never auto-opens VSCode) until migrated.
+- **New-machine setup: `github.com/ZevVladimir/ua-hpc` (private, `~/ua-hpc`)** — named
+  2026-11-20 (not `dotfiles`: too generic; not `amms-*`: nothing project-specific; not
+  `puma-*`: Lynx may come, `puma-dev` is the SSH alias). Being created 2026-11-20. Layout: README, `ssh/config.puma` (Included from `~/.ssh/config`),
+  `bin/hpc-dev` (symlinked), reference copy `puma/vscode-hold.slurm`. Source of truth
+  until pushed: machine `dhcp30-139` (`~/.ssh/config` inline blocks, `~/bin/hpc-dev`).
+  Old `hpc-dev` bugs: `[[ -S glob ]]` never expands (never auto-opens VSCode); `squeue -t R`
+  misses a PENDING hold job → submits a second one. A desktop hang once was a hand-copied
+  `puma` block missing `ProxyJump`.
 - SSH keys on shared home; Duo ~daily. Cluster VSCode settings are tuned against
   inotify limits — don't re-enable broad watching.
 - **scrontab is not enabled on UA.**
@@ -31,7 +32,8 @@ Read before proposing shell commands for Puma, venv/kernel changes, or env debug
 - `~/.venvs/amms` is controlled — **no foreign deps** (pygadgetreader may pin old numpy
   and make `env/locks/` lie). Its `activate.sh` purges modules → keep it in a different
   shell from a run's AREPO `env.sh`.
-- `~/.venvs/legacy-gadget` (py3.14 module, matches `mypy14` kernel): on a compute node,
+- `~/.venvs/legacy-gadget` (py3.14 module; kernelspec `~/.local/share/jupyter/kernels/legacy-gadget`,
+  display `legacy-gadget (3.14)` — not `mypy14`, verified 2026-11-22): on a compute node,
   `module load python/3.14/3.14.2` → `python3 -m venv --upgrade-deps` →
   `pip install numpy matplotlib ipykernel` →
   `pip install git+https://github.com/jveitchmichaelis/pygadgetreader.git`
@@ -57,6 +59,10 @@ Read before proposing shell commands for Puma, venv/kernel changes, or env debug
   `~/.venvs/legacy-gadget/kernel-launch.sh`. Decision: wrapper, not hardcoded
   `LD_LIBRARY_PATH` in `kernel.json`. An amms kernel would read `env/modules.txt`; not
   frozen. `ipykernel` also registers a broken duplicate `python3` kernelspec in the venv.
+  **`python -m ipykernel install` rewrites `argv[0]` to the bare python** — found that way
+  2026-11-22; re-point at the wrapper after any reinstall. VSCode "requires ipykernel" is
+  this same loader error misreported, never run its pip fix. Pick the kernel under
+  *Jupyter Kernel…*, not the *Python Environments* entry (bare python, always fails).
 - pyGadgetReader `Could not determine file type by extension!` = file unreadable
   (permissions, leading space in path). `ls` first; never symlink to an invented extension.
 - pyGadgetReader `sys.exit()`s on a missing particle type → `SystemExit` escapes

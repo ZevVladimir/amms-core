@@ -221,8 +221,20 @@ def project_lonlat(
     rng = (tuple(float(v) for v in lon_range), tuple(float(v) for v in lat_range))
 
     values_out, counts = _reduce2d(
-        lon, lat, values, weights, rng=rng, bins=bins, reduce=reduce, per_area=per_area
+        lon, lat, values, weights, rng=rng, bins=bins, reduce=reduce, per_area=False
     )
+
+    if per_area:
+        if reduce != "sum":
+            raise ValueError("per_area only means anything with reduce='sum'")
+        ny, nx = values_out.shape
+        lat_e = np.radians(np.linspace(*rng[1], ny + 1))
+        dlon = np.radians(abs(rng[0][1] - rng[0][0]) / nx)
+
+        # Calculate the exact solid angle of a lon/lat pixel
+        # Flat dlon*dlat drops cos(lat). Rows are lat after transpose
+        area_deg2 = dlon * np.abs(np.diff(np.sin(lat_e))) * np.degrees(1.0) ** 2
+        values_out = values_out / area_deg2[:, None]
 
     return Map2D(
         values=values_out,

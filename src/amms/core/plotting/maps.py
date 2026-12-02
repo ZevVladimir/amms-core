@@ -100,8 +100,12 @@ def show_map(
 
     ax.tick_params(direction="in", labelsize=ticklabelfontsize)
 
-    ax.set_xlabel(m.axis_labels[0] if m.axis_labels else f"{m.axes[0]} [kpc]", fontsize=axislabelfontsize)
-    ax.set_ylabel(m.axis_labels[1] if m.axis_labels else f"{m.axes[1]} [kpc]", fontsize=axislabelfontsize)
+    ax.set_xlabel(
+        m.axis_labels[0] if m.axis_labels else f"{m.axes[0]} [kpc]", fontsize=axislabelfontsize
+    )
+    ax.set_ylabel(
+        m.axis_labels[1] if m.axis_labels else f"{m.axes[1]} [kpc]", fontsize=axislabelfontsize
+    )
 
     if title is not None:
         ax.set_title(title, fontsize=titlefontsize)
@@ -114,7 +118,9 @@ def show_map(
     if cbar:
         cb = ax.figure.colorbar(im, ax=ax)
         cb.ax.tick_params(labelsize=cbarticklabelfontsize)
-        cb.set_label(label if label is not None else fr"{m.quantity} [{m.unit}]", fontsize=cbarlabelfontsize)
+        cb.set_label(
+            label if label is not None else rf"{m.quantity} [{m.unit}]", fontsize=cbarlabelfontsize
+        )
     return im
 
 
@@ -131,6 +137,7 @@ def panel_grid(
     wspace: float = 0.05,
     h_pad: float = 0.02,
     w_pad: float = 0.03,
+    norm: Normalize | None = None,
     **kw,
 ):
     """
@@ -150,8 +157,11 @@ def panel_grid(
     )
     flat = axes.ravel()
 
-    norm = None
-    if share_norm:
+    if norm is not None and percentiles is not None:
+        raise ValueError("pass either norm or percentiles, not both")
+    if norm is not None and not share_norm:
+        raise ValueError("an external norm is a shared norm, keep share_norm=True")
+    if share_norm and norm is None:
         norm = shared_norm(maps, log=log, min_counts=min_counts, percentiles=percentiles)
 
     for i, m in enumerate(maps):

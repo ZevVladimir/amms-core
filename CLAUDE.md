@@ -115,9 +115,20 @@ Pin: all LMC stars, 100 Myr last bin ≈ 0.0488. **Target figure:** LMC–SMC di
 10. Archive policy for finished runs (only copy is on /xdisk).
 11. Migrate `lmcsmcmw/scripts/plot_*.py` to `provenance.savefig`.
 12. Hand-written `metadata.yaml` for run #1 (`status: done`, fill `<...>` fields).
+    Fields `summary` (one line), `baseline` (SIM_ID this is a variant of, null for a
+    root run), `changes` (list, vs baseline) decided 2026-11-22. `baseline` ≠ `parent`
+    (parent = restart lineage). Hand-copied into the Obsidian sim note frontmatter until
+    a generator exists (post-`metadata.py`); hand-write only the why, never numbers
+    derivable from IC/usedvalues/Config.
 13. Puma checks asked 2026-11-10 (PartType4 ages: answered, none — see arepo-output.md):
     rental snapshot_069 sha256 vs xdisk copy (which dir is Model 2); `LS_MW/*.txt` heads;
     `/xdisk` expiry.
+14. Deferred 2026-11-22 (user runs notebooks on puma-dev meanwhile): notebooks off-Puma.
+    `products_root()` → `KeyError: 'local'` (machines.yaml has only `puma`), so no
+    product loads on laptop/desktop. Proposed, **undecided**: `$AMMS_PRODUCTS` override in
+    `products_root` (rec.) vs `local:` machines.yaml entry vs sshfs. Laptop copy = mirror,
+    never source of truth (release/catalog must not walk it). Then rsync
+    `diskstars_*`/`newstars_*` + `bootstrap.sh` (local-py3.12 lock). Need laptop OS + root.
 
 **"Where is everything" (user, 2026-11-06):** products/figures → products attrs +
 `build_catalog` (+ `amms where`); everything else → generated layout map (`amms layout`)

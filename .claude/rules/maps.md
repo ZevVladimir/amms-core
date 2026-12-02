@@ -41,5 +41,9 @@ paths:
   pa_convention="bar_m2_arm_north")`, α = φ₂ (`analysis/fourier.py`) + π·flip, flip by
   eye so the spiral arm is at y' > 0. Choice recorded in `b12.LMC_BAR_SPLIT`; chosen in
   the notebook on `diskstars_*` + `newstars_*` (same frame — assert meta equality).
+- Bar diagnostic figures (user adopted 2026-11-22): `products_root()/<dataset_id>/figures/
+  <diag>_<galaxy>-<snap>.png`, e.g. `ext_b12-model2/figures/bar-mu-phi_lmc-069.png`, via
+  `provenance.savefig` with frame + annulus in `extra`. Notebook diagnostic only — the
+  pipeline (`fourier_phase`) is unbinned.
 - `fourier_phase` amplitude is |C_m|/C_0 (N-body particle convention) = **half** the A in
   Σ₀[1 + A cos m(φ−φ_m)]. Check the convention before comparing A₂ with a paper.
