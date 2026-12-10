@@ -21,7 +21,9 @@ from amms.core.analysis.maps import Map2D, project_lonlat, project_map
 __all__ = [
     "SFR_UNIT",
     "SFR_UNIT_SKY",
+    "_young",
     "lookback_edges",
+    "nstar_sky_map_from_young_stars",
     "sfh",
     "sfr_age_slices",
     "sfr_map_from_gas",
@@ -160,7 +162,7 @@ def nstar_sky_map_from_young_stars(lon, lat, mass, age, *, dt, age_min=0.0, meta
     """
     Maps the number density of stars per deg^2 with age in [age_min, age_min+dt]
     Same age selection and exact pixel solid angle as used in sfr_sky_map_from_young_stars()
-    Mass only is included in the arguments (and not used) so that sfr_age_slices can call this like the SFR estimator
+    Mass only is included in the arguments (and not used) so that sfr_age_slices can call estimators in the same way
     """
     young = _young(age, age_min, dt)
     return project_lonlat(
