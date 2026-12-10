@@ -33,6 +33,12 @@ SFR_UNIT = r"$M_{\odot}yr^{-1}kpc^{-2}$"
 SFR_UNIT_SKY = r"$M_{\odot}\rm{yr}^{-1}\rm{deg}^{-2}$"
 
 
+def _young(age, age_min, dt):
+    # consistent definition of age window [age_min, age_min + dt]
+    age = np.asarray(age, dtype=float)
+    return (age >= age_min) & (age < age_min + dt)
+
+
 def lookback_edges(t_now: float, dt: float, t_start: float = 0.0) -> np.ndarray:
     """
     Creates absolute-time bin edges
@@ -72,7 +78,7 @@ def sfr_sky_map_from_young_stars(
     per_area is deg^2 not kpc^2
     """
     age = np.asarray(age, dtype=float)
-    young = (age >= age_min) & (age < age_min + dt)
+    young = _young(age, age_min, dt)
 
     rate = np.asarray(mass, dtype=float)[young] / (dt * 1e9)  # Msun / yr
 
@@ -126,7 +132,7 @@ def sfr_map_from_young_stars(
     """
     age = np.asarray(age, dtype=float)
     # Keep stars formed marginally past snapshot time which can arise from float round off
-    young = (age >= age_min) & (age < age_min + dt)
+    young = _young(age, age_min, dt)
 
     rate = np.asarray(mass, dtype=float)[young] / (dt * 1e9)  # Msun / yr
 
@@ -147,6 +153,32 @@ def sfr_map_from_young_stars(
             "age_min_gyr": float(age_min),
             "n_young": int(young.sum()),
         },
+    )
+
+
+def nstar_sky_map_from_young_stars(lon, lat, mass, age, *, dt, age_min=0.0, meta=None, **kw):
+    """
+    Maps the number density of stars per deg^2 with age in [age_min, age_min+dt]
+    Same age selection and exact pixel solid angle as used in sfr_sky_map_from_young_stars()
+    Mass only is included in the arguments (and not used) so that sfr_age_slices can call this like the SFR estimator
+    """
+    young = _young(age, age_min, dt)
+    return project_lonlat(
+        lon[young],
+        lat[young],
+        values=None,
+        reduce="sum",
+        per_area=True,
+        quantity=r"$N_\star$",
+        unit=r"deg$^{-2}$",
+        meta={
+            **(meta or {}),
+            "estimator": "count",
+            "dt_gyr": float(dt),
+            "age_min_gyr": float(age_min),
+            "n_young": int(young.sum()),
+        },
+        **kw,
     )
 
 
