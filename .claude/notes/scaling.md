@@ -1,0 +1,172 @@
+# SMC scaling campaign (planned 2026-12-02..07)
+
+Read before proposing anything about benchmarks, scaling runs, CPU-cost estimates, Launch.
+
+## Decided (user)
+
+- Goal: trend-level cost per physics rung (DM+stars → SH03 → SMUGGLE), not exact numbers.
+  LMC ≈ 10× SMC (Himansh's runs) until own numbers exist. LMC+SMC scaling later.
+- **Reference runs = ordinary SIM_IDs**, 1 Gyr, 1 node = **94 tasks** (Puma standard:
+  CPUTot 96 but `CoreSpecCount=2`, `CPUSpecList=0,48` → 94 schedulable; 96/node is rejected
+  "Requested node configuration is not available"; confirmed 2026-12-07 — run #1's 94 was
+  right, not accidental). Points: 94 / 188 / 282. SH03 reference = run #1. Production ~10 Gyr.
+- **Scaling points = short windows** restarted from the reference run's settled snapshot
+  (`mpirun ./Arepo param.txt 2 <snap>`; reads `OutputDir/SnapshotFileBase_NNN`,
+  `arepo-smuggle:src/main/main.cc:309` → symlink the snapshot into the bench `output/`).
+  Measure on cpu.txt `total` cumulative (field NF-1) between two times, not whole wall —
+  but report total wall too. Proposal table + internal detail (timer split, memory).
+- Strong scaling only; 1–2 nodes, 3 if 2 nodes still efficient. Noise: 1-node point ×3
+  on SH03 only. Transient (from IC) at 1 and 2 nodes per physics.
+- SH03 scaling Config/params identical to run #1 (compute only). New sims get STELLARAGE.
+- Snapshot cadence: 100 Myr for reference/benchmarks; 5 Myr for production (≈1 GB/snap →
+  ~2 TB per 10 Gyr SMUGGLE run — storage + proposal item). Restart files: production
+  values (never fire in short windows).
+- Layout: `<sims_root>/benchmarks/<campaign>/<bench_id>/`, dataset_id `bench_<campaign>`
+  (reserve `bench` like `ext`), cluster **in** bench_id. Same metadata.yaml fields as sims
+  (`parent`/`baseline` = reference SIM_ID, `changes`) + `benchmark:` {campaign, window,
+  repeat}. Obsidian: plan note `Research/AMMS/Simulations/Plans/SMC Scaling Tests.md`;
+  bench points as a table in the reference sim's note, no per-point notes.
+- Proceed on edw1 as-is (30M halo); new IC set only if Himansh's resolution says so.
+- DM+stars IC = regenerate (tag `edwnb1`), see `rules/ics.md`.
+
+## Proposed, not yet confirmed
+
+- bench_id `<cluster>-<physics>_n<NNNN>_<window>_r<k>` (`puma-sh03_n0096_settled_r1`),
+  windows `settled`/`startup`. Identity parsed from the name (metadata.py is frozen; cpu.txt
+  header gives CPUs), yaml carries only the why.
+- Figure `$AMMS_PRODUCTS/bench_<campaign>/figures/scaling.png`; tool `amms scaling-table`.
+- Code: `ids.BenchID`, `config.paths.bench_root()`, `codes.arepo.read_cpu_series`,
+  `analysis/scaling.py`, `tools/scaling_table.py`.
+
+## Revised 2026-12-07 (user): full runs IC → 1 Gyr for the node-count points
+
+User wants start-to-end runs so startup scaling is visible. Proposed: run #1 = 1-node
+point; full 1 Gyr at 192 (≈12 h, ≈2.4k core-h at E≈0.8); 288 only if 192 efficient.
+Full cpu.txt gives every window (startup/early/mid/late) per NTask → window-placement
+question dissolves for those points. Sub-node (24/48) and noise ×3 stay short windows
+(full 24-task run ≈ 80 h > 48 h limit; exclusive billing 96 cores). SMUGGLE: 1-node
+reference first, 2-node full only after its cost is seen. snap_005 sits in run #1's
+cheapest stretch (~19k steps/0.1 vs ~32k late) — don't use one mid window as "the" cost.
+
+## Settled 2026-12-07 (user)
+
+Campaign `smc-scaling`; bench_id `<cluster>-<physics>_n<NNNN>_<window>_r<k>`, k = repeat
+of an identical config (noise), not a run counter. Physics token constant within a compared
+set. Arepo binary copied from run #1 (sha256 `2027310b…` verified identical). IC symlinked,
+hash checked at use. Keep snapshots, delete `restartfiles/` after confirmed done. 282 only
+if E(188) ≥ 0.7 over the full run (user confirming with advisor). 24 tasks dropped; 48 kept,
+low priority. B1–B5 as recommended (edwnb1 dir `ethan_dwarf_nbody/`, SIM_IDs
+`smc_002_edwnb1_nbody`/`smc_003_edw1_smuggle`, tables `/groups/.../tables/smuggle/`, figure
+`bench_smc-scaling/figures/scaling.png`, no Dataview). Short windows may be skipped.
+Proposed 2026-12-07, awaiting confirmation: window token = Myr range `t<SSSS>-<EEEE>`
+(`t0000-1000` for a full 1 Gyr run; user: a start-only token reads as "to the end"); run #1
+joins the campaign via a symlink `puma-sh03_n0094_t0000-1000_r1 -> ~/sims/smc/smc_001_edw1_sh03`
+instead of a rename (SIM_IDs never renamed: products/notes key on it).
+
+## Run #1 wall vs time (cpu.txt `total`, 2026-12-07)
+
+Init (step 0) 186 s. Cost per code-time unit 66.6k–78.7k s across the run (mean 72.2k;
+early ~77k, late ~68k) → **flat to ±9%** although step rate varies 2×: cost per step falls
+as steps get more frequent. Earlier "snap_005 underestimates by up to 40%" was wrong
+(steps ≠ cost). Any 30 Myr window is representative to ~10%. 72162 s × 94 = 1884 core-h
+per 1.0 code unit (1 Gyr = 1.0227 units → ~1927). `va` fails on compute nodes (no sshare);
+run on junonia. 2026-12-07: PI standard 150,000 h (~149,960 remaining; group line says
+gbesla used 3,060 h — counters disagree, unexplained); high-priority QOS `user_qos_gbesla`
+420,480 h (~414k remaining) — not proposed for benchmarks without advisor OK. Campaign
+cost is ~1–2% of the standard pool. Run #1 symlink created 2026-12-07.
+
+## On hold
+
+- Step rate varies ~2× over run #1 (2000 steps per 0.06 code units early/late vs 0.11 mid).
+- Himansh's halo N / particle masses (user asking).
+
+## Puma 2-node failure (user, 2026-12-08)
+
+188-task (2-node) Puma point failed: inter-node communication (test in
+`~/sims/benchmarks/smc-scaling/_roce-test`; suspected known Puma RoCE issue). Node-count
+scaling moves to Launch: bench points `launch-sh03_n<NNNN>_t0000-1000_r1` (user, 2026-12-08),
+full IC → 1 Gyr at 1 and 2 nodes. Gated plan: recon → build → `_mpi-test`/`_smoke` → submit.
+Obsidian: `Research/HPC/{HPC,Launch}.md` (HPC.md resolves existing `[[HPC]]` links).
+
+RoCE test job 24996985 (r3u08n1+r3u18n2, `_roce-test/roce-test.slurm`, 188 tasks, openmpi5
+5.0.5 + ucx 1.20.1): `UCX_NET_DEVICES` unset / `bnxt_re0:1` / `bnxt_re1:1` all abort
+identically (exit 134) 15–28 s in: UCX `libuct_ib` fatal log → abort inside
+`ucp_worker_progress` under `PMPI_Sendrecv`, `output/` empty (startup, likely the healthtest).
+Device choice is irrelevant → RDMA path itself. Error (all 3, `out` line 163):
+`rc_verbs_iface.c:124 send completion with error: transport retry counter exceeded
+[... vendor_err 0xa]` → connection set up (out-of-band) but RC packets never ACKed by the peer.
+Follow-up job 25020648 (gid3 + tcp) submitted 2026-12-09.
+**Closed 2026-12-10 (user): multi-node on Puma is not possible**; no more Puma network
+debugging. User expects Lynx to support multi-node (unconfirmed). Does not by itself reopen
+"node-count scaling on Launch" (2026-12-08): Lynx vs Launch for the 2-node points is the
+user's call. Cross-cluster E is invalid → a Lynx 2-node point needs a Lynx 1-node reference.
+**Lynx not in service yet (user 2026-12-10, "hopefully a few months")** → parked; don't raise
+Lynx again until the user says it's up. Recon commands for then: sinfo/scontrol CPUTot +
+CoreSpec, `module avail openmpi ucx gnu`, `ibv_devinfo` link_layer, then a 1-config
+`roce-test.slurm` healthtest. Next (proposed 2026-12-09): one job testing
+`UCX_IB_GID_INDEX=3` and `UCX_TLS=tcp,self,sm` + `ibv_devinfo` per node; then fix in env.sh or
+ticket to UA HPC. TCP-only 2-node runs are not valid scaling points.
+
+Launch cluster facts (allocation, nodes, memory trap, modules): `launch.md`.
+
+## Restart test + naming (2026-12-09)
+User OK'd renaming the 47 point → `t0000-0300` for a 2-segment flag-1 restart test (TimeMax
+0.3068, seg A TimeLimitCPU 7200). **Settled 2026-12-09 (user):** window token = **sim-time
+extent of the dir's logs**: start = TimeBegin (0000 from IC or an in-place flag-1
+continuation; SSSS for a flag-2 start from a snapshot, new dir, `parent`), end = time reached.
+Rename only between jobs and only before anything (products, notes, figures) keys on the
+name; after that, extend into a new dir. Slurm `.out/.err` keep the submitted name.
+Restart count lives in metadata.yaml, not the name. Bench table rows pasted into the reference
+sim's Obsidian note (user, 2026-12-09) → bench_ids in it are now keyed (rule 2).
+
+## Puma half-node point: `puma-sh03_n0047_t0000-0200_r1` (job 25001996, done 2026-12-09)
+IC → 0.2045, 47 tasks, shared node (AllocCPUS 47, r3u31n2). cpu.txt logs **every step** in
+both runs (the "every 2000 steps" above is wrong) → matched-time compare, no interpolation.
+T47 24139 s vs run #1 T94 16118 s at t=0.2045 (7226 vs 7368 steps). **E(94 vs 47) = 0.75**;
+by window: 0.69 (0–5 Myr) → 0.70–0.73 (5–50) → 0.75 (50–100) → 0.77 (100–200). Init 215 vs
+186 s (doesn't scale). Steady cost 0.1–0.2045: 121.6k s/unit @47 = 1587 core-h/unit;
+78.7k @94 = 2054 core-h/unit. Run #1 @0.2045: treegrav 56.9%, of which **treebalsndrcv
+27.0% of total** = wait at the reductions after the top-level walk
+(`arepo-smuggle:src/gravtree/gravtree_mtng.cc:543-560`) → gravity load imbalance is the
+first suspect; bench's subtimers not yet seen. Healthtest comm-variation warnings (~0.2)
+in run #1 too → not a sign of the shared node. Memory 1233 MB/task w/o generic (≈2× run #1).
+`stars_vs_sfrtxt` FAIL 0.11%: last energy row is t=0.1949; one large sfr step is ~2.9e-6
+code (0.1% of total) → likely one-step offset vs a relative tol; unconfirmed.
+
+## Launch set decided 2026-12-10 (user)
+- **Resolution stays edw1** (30M halo) → directly comparable to Puma runs. The 2026-12-08
+  "lower halo res to Himansh's" proposal is not taken for this campaign.
+- **Half node = shared node** (no `--exclusive`, `--mem-per-cpu=1978M` = proportional
+  share). Same methodology as Puma's n0047 point (also shared). Neighbour noise accepted;
+  log `CPUAlloc` at start/end. Full/2-node points `--exclusive --mem=371G`.
+- bench_ids `launch-sh03_n{0096,0192,0384}_t0000-0500_r1`; TimeMax 0.51135 (= 5 ×
+  TimeBetSnapshot 0.10227 → last snapshot at TimeMax). Changes vs run #1: Launch binary
+  (`d319d894…`, commit 45450a5dd on d323be6, foss/2024a), MaxMemSize 1800, TimeLimitCPU =
+  wall s, TimeMax, NTask. Walls 24/16/12 h (96/192/384).
+- Smoke-based estimate (edw1, 500 Myr): ~1.8k SU @384, ~1.2–1.5k @192, ~1k @96 if shared
+  bills per core → ~4–4.5k of the 10k pool. Billing not yet visible: `myproject` showed 0 used
+  after 3 test jobs (~100 SU expected) → accounting lags; recheck.
+- **Submitted 2026-12-10 12:54:** n0096 job 434512 (lc20, shared: CPUAlloc 144/192 at start
+  → 48 cores of neighbours), n0192 434513 (lc22, alone), n0384 434514 (lc[31-32]). At +2 min:
+  225 / 17 / 0 steps (n0384 presumably still in init; smoke init was 129 s + healthtest).
+- Memory at 384: 149.6 MB/task w/o generic (≈ run #1's 586 × 94/384) → 1800 is ample.
+- Matched step 994 (t≈0.0102): Launch 384 671.4 s vs Puma 94 1355.0 s cumulative →
+  2.02× incl. init, 2.16× excl. (542.7 vs 1174.8 s).
+
+## Revised 2026-12-08 (user) — supersedes the full-1-Gyr node-count plan where they conflict
+- Length ~500 Myr (window token `t0000-0500`; TimeMax 0.5114 code units = recorded change).
+  Cost per code time is flat ±9% (run #1), so 500 Myr loses little.
+- Points: half node (96) → full (192) → 2 nodes (384) on Launch. **3 nodes dropped** (cost).
+  Half node under `--exclusive` bills the whole node for ~2× wall → priciest point; cheap only
+  if non-exclusive jobs bill per core (unknown) — and then neighbours add noise.
+- **Proposed: lower halo resolution to match Himansh's** (cuts cost; run #1 is the only
+  high-res run, new low-res reference goes on Puma 1 node too). Conflicts with the edw1
+  equal-mass design note in `rules/ics.md` — raised with user. Matches the earlier condition
+  "new IC set only if Himansh's resolution says so". Scaling must be measured on the
+  resolution that goes to production: decide resolution before spending Launch SUs.
+- Himansh's latest ICs + Gadget-4/makegalaxy params/configs: `/xdisk/gbesla/group/lmcsmcmw36/`
+  (Puma). His Table 1 (Rathore 2026b) except: SMC halo mass 1.796e10 (not 1.995e10), halo
+  softening 0.05 kpc (not 0.08). Same 1.796 as `smct1`'s halo (500k DM → ~3.6e4 Msun/particle)
+  → smct1 may be his SMC at his resolution; unverified. Dir holds `ics_smc.hdf5` (51.6 MB,
+  mode 640), `ics_lmc.hdf5`, `ics_lmc_smc.hdf5`, `ics_lmc_smc_mw.hdf5` (2.8 GB), subdirs
+  `gadget4/`, `makegalaxy/` (params live there, not top level).
