@@ -44,6 +44,14 @@ Read before proposing shell commands for Puma, venv/kernel changes, or env debug
   harmless: nothing in `src/` imports either.
 - `~/.venvs/arepo-tests` for AREPO's `test.py`.
 
+## Puma standard nodes (scontrol, 2026-12-07)
+
+96 cores, **94 schedulable** (`CoreSpecCount=2`, cores 0 and 48 — one per socket).
+`--ntasks-per-node=96` → "Requested node configuration is not available". RealMemory
+515765 MB, `DefMemPerCPU=5120`, partition MaxTime UNLIMITED. `sinfo %c` shows 96 — misleading.
+`va` works on junonia only (compute nodes lack `sshare`). Dry-run submissions:
+`sbatch --test-only ... --wrap=true`.
+
 ## Traps that already cost time
 
 - UA default python is 3.6.8 → failed `module load` looks like a broken package.

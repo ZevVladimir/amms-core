@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from amms.core.analysis.sfr import (
+    nstar_sky_map_from_young_stars,
     sfr_age_slices,
     sfr_map_from_young_stars,
     sfr_sky_map_from_young_stars,
@@ -92,3 +93,69 @@ def test_sky_estimator_goes_through_the_same_slicing():
         bins=(8, 4),
     )
     assert [m.meta["n_young"] for m in maps] == [0, 1, 0, 0, 0, 0, 1, 0, 0, 0]
+
+
+# Number-density sky map: same selection and solid angle as the SFR sky map, weights = 1
+SKY = {"lon_range": (40.0, 80.0), "lat_range": (-77.0, -60.0), "bins": (8, 4)}  # 5 x 4.25 deg
+
+
+def _sky_stars(n=3000, seed=7):
+    rng = np.random.default_rng(seed)
+    return rng.uniform(40.0, 80.0, n), rng.uniform(-77.0, -60.0, n), rng.uniform(0.0, 1.0, n)
+
+
+def test_nstar_map_is_the_sfr_map_rescaled_per_slice_for_equal_mass_stars():
+    # N/deg^2 = Sigma_SFR * dt*1e9 / m for equal-mass particles: same image, per-slice constant.
+    # Goes through sfr_age_slices so the call signature compatibility is pinned too
+    lon, lat, age = _sky_stars()
+    m_p = 1831.48  # B12 star particle mass
+    kw = dict(mass=np.full(lon.size, m_p), age=age, edges_gyr=MAZZI2021_EDGES_GYR, **SKY)
+    sfr = sfr_age_slices(sfr_sky_map_from_young_stars, lon, lat, **kw)
+    nst = sfr_age_slices(nstar_sky_map_from_young_stars, lon, lat, **kw)
+    for s, n in zip(sfr, nst, strict=True):
+        np.testing.assert_array_equal(n.counts, s.counts)
+        np.testing.assert_allclose(n.values * m_p / (n.meta["dt_gyr"] * 1e9), s.values, rtol=1e-12)
+        assert n.meta["n_young"] == s.meta["n_young"]
+        assert n.meta["estimator"] == "count"
+
+
+def test_nstar_map_ignores_mass():
+    # mass is accepted only for the sfr_age_slices calling convention; it must not weight
+    lon, lat, age = _sky_stars(n=500)
+    a = nstar_sky_map_from_young_stars(lon, lat, np.ones(500), age, dt=0.5, **SKY)
+    w = np.random.default_rng(1).uniform(1.0, 1e4, 500)
+    b = nstar_sky_map_from_young_stars(lon, lat, w, age, dt=0.5, **SKY)
+    np.testing.assert_array_equal(a.values, b.values)
+
+
+@pytest.mark.parametrize(
+    "estimator", [sfr_sky_map_from_young_stars, nstar_sky_map_from_young_stars]
+)
+def test_sky_age_window_is_half_open(estimator):
+    # [age_min, age_min + dt): 0.25 and 0.75 are exact in binary, so this tests the
+    # comparison operators, not floating-point rounding
+    age = np.array([0.25, 0.75])
+    m = estimator(
+        np.array([60.0, 60.0]),
+        np.array([-68.0, -68.0]),
+        np.ones(2),
+        age,
+        dt=0.5,
+        age_min=0.25,
+        **SKY,
+    )
+    assert m.meta["n_young"] == 1  # the star at age_min is in, the one at age_min + dt is out
+
+
+def test_nstar_single_star_density_is_one_over_exact_pixel_solid_angle():
+    # one star in a 5 x 4.25 deg pixel near Dec -69: value = 1 / (dlon * |d sin(dec)|) in deg^-2.
+    # The flat dlon*dlat = 21.25 deg^2 would be ~2.8x too small an area here
+    m = nstar_sky_map_from_young_stars(
+        np.array([61.0]), np.array([-69.0]), np.ones(1), np.array([0.01]), dt=0.1, **SKY
+    )
+    iy, ix = np.argwhere(m.counts == 1)[0]
+    lat_e = np.radians(np.linspace(*SKY["lat_range"], SKY["bins"][1] + 1))
+    dlon = np.radians((SKY["lon_range"][1] - SKY["lon_range"][0]) / SKY["bins"][0])
+    area_deg2 = dlon * abs(np.sin(lat_e[iy + 1]) - np.sin(lat_e[iy])) * np.degrees(1.0) ** 2
+    assert m.values[iy, ix] == pytest.approx(1.0 / area_deg2, rel=1e-12)
+    assert np.nansum(m.values) == pytest.approx(m.values[iy, ix])  # nothing leaks elsewhere

@@ -12,7 +12,9 @@ paths:
 ## Run directory and snapshot layout (confirmed 2026-09-01 / 2026-11-02)
 
 - Run dir: `Arepo`, `build/`, `Config.sh`, `param.txt`, `param.txt-usedvalues`,
-  `ics.hdf5`, `uses-machines.txt`, `output/`, per-run `env.sh`.
+  `ics.hdf5`, `uses-machines.txt`, `output/`, per-run `env.sh`. Cooling runs also need the
+  `TreecoolFile` table (run #1: `TREECOOL_ep`, run-dir relative) — a run is not reproducible
+  from Config.sh + param.txt + IC alone.
 - `output/`: `snap_NNN.hdf5`, `restartfiles/`, `end`, logs `balance cpu domain energy
   hostmemory info memory timebins timings .txt` (+ `sfr.txt` with SFR on).
 - **Snapshots embed `/Config` and `/Parameters`** — authoritative provenance;
@@ -34,6 +36,15 @@ paths:
   `cumsum(col 5)`. Validated on sh03 (4e-7 rel, no restart).
 - Laptop copy of sh03 sfr.txt: `~/arepo-sims-output/sfr.txt` (no usedvalues beside it).
 - cpu.txt cumulative-across-restarts is **unverified** — no restart has happened yet.
+  Source says it continues: `CPU_Sum` is in `All` (`arepo-smuggle:src/data/allvars.h:2029`),
+  which the restart files save.
+- Restart from restartfiles (flag 1): **same NTask required** (one file per task). TimeMax may be
+  raised but never lowered (`arepo-smuggle:src/io/restart.cc:472-476,1694-1697`) →
+  `readjust_timebase` doubles the timebase interval → **timebin indices shift across the
+  restart**: compare dt, never bin numbers. Re-read on restart: TimeLimitCPU, TimeBetSnapshot,
+  TimeBetStatistics, CpuTimeBetRestartFile (`restart.cc:232-236`). A clean stop happens at
+  0.85·TimeLimitCPU (`arepo-smuggle:src/main/run.cc:991`).
+- Bin indices also differ between runs with different TimeMax (interval = span/2^29).
 - Binned SFH uses `analysis.sfr.sfh` on per-step mass, never interpolation of the
   cumulative.
 

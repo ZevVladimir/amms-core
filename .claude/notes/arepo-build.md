@@ -2,7 +2,14 @@
 
 Read before proposing anything about building AREPO, systypes, modules, or `test.py`.
 
-- **Source:** `git@bitbucket.org:volkerspringel/arepo.git`, branch `Arepo2-smuggle-mod`
+- **Bitbucket SSH host moved to `ssh.bitbucket.org`** (seen 2026-12-08: `bitbucket.org`
+  refuses SSH with a "we have moved" message). Use `git@ssh.bitbucket.org:...`; existing
+  clones need `git remote set-url`. Puma's key is refused on the new host (2026-12-08) —
+  its `~/.ssh/config` entry presumably names `bitbucket.org`; not yet fixed.
+- `puma-buildsystem` systype: `HWLOC_LIB := -L$(HWLOC_DIR)lib` lacks a `/` — latent, only
+  linked under `IMPOSE_PINNING` (unset). Makefile adds `-lgsl -lgslcblas` (`GSLLIB`) and
+  `-lgmp` itself; systype gives only `-I`/`-L`. `Makefile.systype` is gitignored.
+- **Source:** `git@bitbucket.org:volkerspringel/arepo.git` (old host, see above), branch `Arepo2-smuggle-mod`
   (`d323be6`, Marinacci, 2026-07-20). Private, SSH key auth, port 22 open from compute
   nodes. 17 SMUGGLE branches; `lucchini_smuggle` is Magellanic-relevant and was *not*
   chosen. Clone `~/codes/arepo-smuggle` on Puma (local branch `puma-buildsystem`,

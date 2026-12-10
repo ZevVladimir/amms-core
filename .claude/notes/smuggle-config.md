@@ -41,6 +41,35 @@ returns "don't refine" *before* the mass criterion
 - `METALS` requires `USE_SFR`.
 - **Minimal set:** `SMUGGLE USE_SFR SMUGGLE_SFR SMUGGLE_STAR_FEEDBACK` + dry-run flags.
 
+## Ethan's fiducial SMUGGLE run (same IC lineage as edw1) — received 2026-12-07
+
+`/groups/gbesla/zvladimir/ics/ethan_dwarf_1e6/ethan_ref_run/`: `parameters-usedvalues-
+fiducial-smuggle` + `from_laura/{Config,param}_for_isolated_setup.txt` (Config not yet
+read). `ReferenceGasPartMass 5.96514e-08` = edw1 gas/1e6. Older code version:
+- Lacks 4 required params. **Cost-test values (inferred, user asking Ethan):**
+  `ThermalFeedbackEfficiency 1` (no boost, `stellar_feedback_util.cc:131`),
+  `FeedbackWeightingType 4` (omega, Marinacci+19), `Pow1/Pow2 0` (dead for type 4).
+- `OB_MassTransferOn` implies `SMUGGLE_AGB_WINDS`, which here also needs `WindSpeedFactor`.
+- Differs from run #1 beyond SMUGGLE: softening 0.016 vs 0.07, MaxSizeTimestep 0.0002 vs
+  0.005, CourantFac 0.4 vs 0.3, ErrTolIntAccuracy 0.025 vs 0.012, TopNodeFactor 5 vs 2.5,
+  ActivePartFrac 0.05 vs 0.01, MinimumDensityOnStartUp 5e-10 vs 1e-10, snapshots 5 Myr.
+- **HubbleParam 0.7 vs our 1** with h=1 ICs — flagged to user (threshold conversions).
+- Tables: `TREECOOL_old`, `SelfShielding_Rahmati12` ship in `arepo-smuggle:data/`;
+  `Yields/` + `cooling_metal_UVB_self_shielding_Rahmati12.hdf5` from Ethan.
+- **Ethan's Config (from_laura, read 2026-12-07):** every flag exists in our checkout and
+  Template-Config.sh **except `PERIODIC`** (removed in AREPO2; Makefile checks Config
+  against the template, `Makefile:321`) → drop it; hydro is periodic unless `REFLECTIVE_*`.
+  Old MPI workarounds (`NO_MPI_IN_PLACE`, `NO_ISEND_IRECV_IN_DOMAIN`,
+  `FIX_PATHSCALE_MPI_STATUS_IGNORE_BUG`), `DOUBLEPRECISION_FFTW` (no PMGRID), `DEBUG`:
+  candidates to drop. Has refinement split/merge, `NODEREFINE_BACKGROUND_GRID`,
+  `TREE_BASED_TIMESTEPS`, `ADAPTIVE_HYDRO_SOFTENING`, `VORONOI_DYNAMIC_UPDATE`; lacks
+  `HIERARCHICAL_GRAVITY`, `OVERRIDE_PEANOGRID_WARNING`, `STELLARAGE` (run #1 has them).
+  `SMUGGLE_AGB_WINDS` → **`WindSpeedFactor` also missing** (5th param for Ethan).
+  `SMUGGLE_DISCRETE_SN`/`PHOTOIONIZATION_FEEDBACK` params have defaults. Any further
+  GFM params our version requires only show at the first smoke start.
+- Which params the SMUGGLE reference run uses (Ethan's full set vs run #1 gravity/timestep):
+  on hold, user's call.
+
 ## Open blocker — physical, not mechanical
 
 8 params registered with **no default** (`module_smuggle.cc:53-67`), deliberately (optional

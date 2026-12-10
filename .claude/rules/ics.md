@@ -23,6 +23,16 @@ broken file. `.parameters` is `%g` (6 sig. digits, ~5e-6 rel) → `MASS_RTOL = 1
 - `edw1` = gridded Ethan dwarf (`efcaf95e…`). Stage-1 `ics_dwarf_live_1e6.hdf5`
   sha256 `617facab35305df8b516dfbc26b50b632a44278f2c35ad4fe7d8a31b7a327f47` —
   **reuse it, never regenerate just to fix the grid** (grid step ~2 min).
+- edw1 input (`dwarf_input_live_1e6.txt`): N_HALO 30M, N_DISK 2e5, N_GAS 1e6, N_BULGE 2e4,
+  `H 0.7` fixed (LAMBDA 0). H0=0.1 (h=1) reproduces the gas budget → M200 ≈ 1.59e10;
+  particle masses halo ~507 / gas ~597 / disk ~560 / bulge ~398 Msun — **equal-mass by
+  design** (anti spurious heating); don't lower N_HALO for cost. **Header confirmed
+  2026-12-07** (gridded file): NumPart_Total [2374442, 30000000, 200000, 20000, 0, 0];
+  MassTable [0, 5.0679e-8, 5.5967e-8, 3.9800e-8] → types 1-3 have no `Masses` dataset.
+- **`edwnb1` (planned, 2026-12-07)** = DM+stars cost control: edw1 input with
+  `MD 0.0070310` (=0.0445×0.158, keeps stellar disk mass), `GasFraction 0`, `N_GAS 0`,
+  new OutputFile; all else same. Halo +3.9% (absorbs gas mass, `makegalaxy:structure.c:88-90`),
+  new random draws, no grid step. Location/filename not decided.
 - `smct1` = `/groups/gbesla/zvladimir/ics/smc_test/ics_smc.hdf5`, sha256
   `ba288d154e51774b106e296d44504eae7da263b6e84339cf5fdd4ab701930a6b`.
   `NumPart_Total=[522000 gas, 500000 dm, 1044000 disk, 0, 0, 1 BH]`, `HubbleParam=1`,

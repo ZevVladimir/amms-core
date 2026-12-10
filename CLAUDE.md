@@ -27,11 +27,16 @@ Path-scoped rules in `.claude/rules/` load automatically when matching files are
 - `maps.md` — Map2D seam, transpose pin, face-on rotation / `reference` convention
 - `ics.md` — IC routes, registered hashes, box/grid shift facts, generator quirks
 - `arepo-output.md` — run/snapshot layout, parser facts, first-run results
+- `obs.md` — observational data layout (in-package, per paper), unpublished-data policy,
+  Massana+22 / Ruiz-Lara file facts (Σ_SFR units, centre excluded)
 
 Notes in `.claude/notes/` are **not** auto-loaded — read on demand:
 - `arepo-build.md` — compiling AREPO on Puma, systypes, modules, `test.py`
 - `smuggle-config.md` — Config.sh flag sets, SMUGGLE params, the calibration blocker
 - `hpc.md` — junonia vs compute nodes, venvs, Jupyter kernel wrapper, past traps
+- `scaling.md` — SMC scaling campaign: decisions, bench layout/IDs (2026-12)
+- `launch.md` — TAMU Launch (ACCESS): 10k-SU allocation, 192-core nodes, MaxMemSize trap,
+  modules, unknowns. Claude can't reach its docs (403) or shell (OnDemand).
 - `magclouds-review.md` — Rathore's utils: port list, 3 silent bugs, 2 open questions.
   Named rotations + bar m=2 phase done 2026-11-19 (facts in `rules/maps.md`).
 
@@ -52,8 +57,10 @@ Resume a frozen item only when its lift criterion is met, not because Build Orde
   - `io/` — until snapAnalysis (github.com/hfoote/snapAnalysis, Hayden Foote; the
     group's HDF5 reader, leading backend candidate) is read and tested on real
     snapshots (wrap vs own). Not on the laptop yet.
-  - `metadata.py` — until run #1 finishes incl. a restart *and* a second run's
-    `metadata.yaml` is hand-written (fields seen generalising, not guessed).
+  - `metadata.py` — **lifted 2026-12-07 (user):** restart criterion dropped (restart far
+    off; a standard now is worth more). Second yaml = the 188-task benchmark. Schema in
+    design; `parent` shape stays provisional until a real restart is seen. Feeds a
+    yaml → Obsidian generator (own `(generated)` file, embedded; never writes the hand note).
   - `codes/arepo.py` build/submit wrapper + `provenance.py` (run-level submit-time
     capture: git, configs, modules, job id) — after manual build→submit→restart done twice.
   - `registry/`, `cli.py` scan/submit/init, dashboard — ~5 runs and restart-chain
@@ -117,18 +124,20 @@ Pin: all LMC stars, 100 Myr last bin ≈ 0.0488. **Target figure:** LMC–SMC di
 12. Hand-written `metadata.yaml` for run #1 (`status: done`, fill `<...>` fields).
     Fields `summary` (one line), `baseline` (SIM_ID this is a variant of, null for a
     root run), `changes` (list, vs baseline) decided 2026-11-22. `baseline` ≠ `parent`
-    (parent = restart lineage). Hand-copied into the Obsidian sim note frontmatter until
+    (parent = restart lineage). `machine` (value = `machines.yaml` key: `puma`, `launch`)
+    decided 2026-12-10 — one scalar per run; a cross-machine restart chain will need a
+    per-segment form (unseen, don't design yet). Run #1's yaml has a silent typo
+    `sim_id: smc_001_edw1-sh03` (hyphen) — user to fix. Hand-copied into the Obsidian sim note frontmatter until
     a generator exists (post-`metadata.py`); hand-write only the why, never numbers
     derivable from IC/usedvalues/Config.
 13. Puma checks asked 2026-11-10 (PartType4 ages: answered, none — see arepo-output.md):
     rental snapshot_069 sha256 vs xdisk copy (which dir is Model 2); `LS_MW/*.txt` heads;
     `/xdisk` expiry.
-14. Deferred 2026-11-22 (user runs notebooks on puma-dev meanwhile): notebooks off-Puma.
-    `products_root()` → `KeyError: 'local'` (machines.yaml has only `puma`), so no
-    product loads on laptop/desktop. Proposed, **undecided**: `$AMMS_PRODUCTS` override in
-    `products_root` (rec.) vs `local:` machines.yaml entry vs sshfs. Laptop copy = mirror,
-    never source of truth (release/catalog must not walk it). Then rsync
-    `diskstars_*`/`newstars_*` + `bootstrap.sh` (local-py3.12 lock). Need laptop OS + root.
+14. Notebooks off-Puma: `$AMMS_PRODUCTS` override in `products_root` **built c701db6**
+    (read-only trees only: shared copies, laptop mirrors — never a source of truth;
+    release/catalog must not walk it). Remaining: rsync `diskstars_*`/`newstars_*` to the
+    laptop + `bootstrap.sh` (local-py3.12 lock). Need laptop OS + root. Test for the
+    override (env wins / machines.yaml fallback) proposed, not yet approved.
 
 **"Where is everything" (user, 2026-11-06):** products/figures → products attrs +
 `build_catalog` (+ `amms where`); everything else → generated layout map (`amms layout`)
@@ -205,14 +214,19 @@ AREPOs share most filenames). Line numbers are against these commits:
   `~/b12_analysis` (github `Besla-Team/b12_analysis`, private; Besla = B12 owner, so `ext_b12`
   is fine there). One topic dir per analysis, updated in place + git tag per share: README,
   notebook committed *with outputs* (read tier), `figures/`, `requirements.txt` +
-  `constraints.txt`, tracked `DATA.sha256` + `.gitignore` (current excludes sit in
-  `.git/info/exclude` → never pushed, so the 2026-11-12 push can't rerun). Rerun tier: frozen
-  product copy at `/groups/gbesla/zvladimir/shared/<dataset_id>/<kind>_<qualifier>.h5`, run with
-  `AMMS_PRODUCTS=<that root>`. The notebook lives **only** in b12_analysis (move out of lmcsmcmw;
-  batch scripts stay). Figures' `savefig extra["inputs"]` lists product paths → future
-  `amms share` tool after two manual shares. amms-core access: rec. private + read
-  collaborators, git-sha pin instead of the unversioned `0.1.0` wheel — **user undecided**;
-  never public without reviewing tracked `.claude/` notes.
+  `constraints.txt`, tracked `DATA.sha256` + `.gitignore`. Rerun tier: frozen product copy at
+  `/groups/gbesla/zvladimir/shared/<dataset_id>/<kind>_<qualifier>.h5` (`cp -n`, `a-w`);
+  notebook does `os.environ.setdefault("AMMS_PRODUCTS", <that root>)` and writes figures into
+  the repo `figures/<dataset_id>/` (share is read-only). Notebooks live **only** in
+  b12_analysis; batch scripts stay in lmcsmcmw. Verify a share by `extra["inputs"]` in the
+  saved figure (an `AMMS_DEFAULT` typo silently fell back to /xdisk), a throwaway-venv install
+  of `requirements.txt -c constraints.txt`, and `sha256sum -c`. Pin = full sha of the
+  figure's recorded `amms_core` commit (must be clean); constraints from the *kernel's* venv
+  with `--exclude-editable` (legacy-gadget = py3.14 → README states it). The notebook's own
+  repo always records dirty (outputs) → the git tag is the pin. First share: `sfr_maps_b12`,
+  tag `sfr-maps-2026-12-02`. `amms share` tool after the second manual share. amms-core
+  access: rec. private + read collaborators — **user undecided**; never public without
+  reviewing tracked `.claude/` notes.
 
 ## Invariants — violating these is a bug
 
@@ -245,7 +259,9 @@ AREPOs share most filenames). Line numbers are against these commits:
 - **When does `/xdisk/gbesla` expire?** Gates `hpc/storage.py`. B12 copy, own runs and
   `$AMMS_PRODUCTS` all live there. The only Puma `clouds_demo` clone is at
   `/xdisk/gbesla/zvladimir/clouds_demo` — move it to `~/codes/`.
-- Puma vs Lynx primary; is Lynx available. Detection: `AMMS_MACHINE` →
+- Puma vs Lynx primary; is Lynx available. Puma can't run multi-node (inter-node RDMA fails,
+  user 2026-12-10, `notes/scaling.md`); user expects Lynx can — unconfirmed. **Lynx not in
+  service yet (months); parked until the user says it's up.** Detection: `AMMS_MACHINE` →
   `SLURM_CLUSTER_NAME` → hostname patterns → `local`; never a raw hostname.
 - Baseline: professor's older runs as read-only `ext_` entries — eventually, not now.
 
