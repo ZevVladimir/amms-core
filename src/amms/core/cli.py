@@ -17,6 +17,7 @@ COMMANDS = {
     "plot-sfh": "plot_sfh",
     "run-summary": "run_summary",
     "ic-plots": "ic_plots",
+    "scaling-table": "scaling_table",
 }
 
 

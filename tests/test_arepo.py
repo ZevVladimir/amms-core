@@ -452,3 +452,101 @@ def test_timebins_restart_overlap_dropped(tmp_path):
     t = arepo.read_timebins(path)
     np.testing.assert_array_equal(t.time, [0.1, 0.2, 0.35])
     assert t.rows_dropped == 2
+
+
+# --- read_cpu_series: every block, cumulative column of the named timers ------------------------
+
+
+def write_cpu(path, blocks, tail=""):
+    """blocks: (step, time, ntask, total_cum, treegrav_cum)"""
+    path.write_text(
+        "".join(
+            cpu_block(s, t, n, [(0, "total", tot, 100.0), (1, "treegrav", tg, 50.0)])
+            for s, t, n, tot, tg in blocks
+        )
+        + tail
+    )
+    return path
+
+
+def test_cpu_series_every_block(tmp_path):
+    path = write_cpu(
+        tmp_path / "cpu.txt",
+        [(0, 0.0, 94, 100.0, 1.0), (1, 0.001, 94, 110.0, 6.0), (2, 0.002, 94, 125.0, 13.0)],
+    )
+    s = arepo.read_cpu_series(path, timers=("total", "treegrav"))
+    np.testing.assert_array_equal(s.step, [0, 1, 2])
+    np.testing.assert_array_equal(s.time, [0.0, 0.001, 0.002])
+    np.testing.assert_array_equal(s.cumulative_s["total"], [100.0, 110.0, 125.0])
+    np.testing.assert_array_equal(s.cumulative_s["treegrav"], [1.0, 6.0, 13.0])
+    assert s.ntask == 94
+    assert s.rows_dropped == 0
+
+
+def test_cpu_series_restart_rows_dropped(tmp_path):
+    # First pass reaches t=0.004, the restart file was at t=0.002; cumulative continues from the
+    # restart file's value (CPU_Sum lives in All, arepo-smuggle:src/data/allvars.h:2029)
+    path = write_cpu(
+        tmp_path / "cpu.txt",
+        [
+            (0, 0.0, 94, 100.0, 0.0),
+            (1, 0.002, 94, 120.0, 0.0),
+            (2, 0.003, 94, 130.0, 0.0),
+            (3, 0.004, 94, 140.0, 0.0),
+            (2, 0.003, 94, 131.0, 0.0),  # second pass re-logs from the restart point
+            (3, 0.004, 94, 141.0, 0.0),
+            (4, 0.005, 94, 151.0, 0.0),
+        ],
+    )
+    s = arepo.read_cpu_series(path)
+    np.testing.assert_array_equal(s.time, [0.0, 0.002, 0.003, 0.004, 0.005])
+    np.testing.assert_array_equal(s.cumulative_s["total"], [100.0, 120.0, 131.0, 141.0, 151.0])
+    assert s.rows_dropped == 2
+
+
+def test_cpu_series_truncated_last_block_dropped(tmp_path):
+    # Job killed mid-write: the last header is out but its 'total' line is not
+    path = write_cpu(
+        tmp_path / "cpu.txt",
+        [(0, 0.0, 94, 100.0, 1.0), (1, 0.001, 94, 110.0, 6.0)],
+        tail=f"Step 2, Time: 0.002, CPUs: 94, MultiDomains: 8, HighestActiveTimeBin: 20\n{CPU_HEADER}",
+    )
+    s = arepo.read_cpu_series(path)
+    np.testing.assert_array_equal(s.step, [0, 1])
+    np.testing.assert_array_equal(s.cumulative_s["total"], [100.0, 110.0])
+
+
+def test_cpu_series_ntask_change_raises(tmp_path):
+    path = write_cpu(tmp_path / "cpu.txt", [(0, 0.0, 94, 100.0, 1.0), (1, 0.001, 188, 110.0, 6.0)])
+    with pytest.raises(ValueError, match="NTask changes"):
+        arepo.read_cpu_series(path)
+
+
+def test_cpu_series_cumulative_reset_raises(tmp_path):
+    # A counter that restarts from 0 at a restart is unseen; refuse rather than guess an offset
+    path = write_cpu(
+        tmp_path / "cpu.txt",
+        [(0, 0.0, 94, 100.0, 0.0), (1, 0.001, 94, 110.0, 0.0), (2, 0.002, 94, 5.0, 0.0)],
+    )
+    with pytest.raises(ValueError, match="decreases"):
+        arepo.read_cpu_series(path)
+
+
+def test_cpu_series_missing_timer_mid_file_raises(tmp_path):
+    path = write_cpu(tmp_path / "cpu.txt", [(0, 0.0, 94, 100.0, 1.0), (1, 0.001, 94, 110.0, 6.0)])
+    with pytest.raises(ValueError, match="lacks"):
+        arepo.read_cpu_series(path, timers=("total", "nonexistent"))
+
+
+def test_cpu_series_timer_counts_at_first_occurrence(tmp_path):
+    # A child sharing a top-level name must not overwrite it
+    path = tmp_path / "cpu.txt"
+    path.write_text(cpu_block(0, 0.0, 94, [(0, "total", 100.0, 100.0), (2, "total", 7.0, 7.0)]))
+    assert arepo.read_cpu_series(path).cumulative_s["total"][0] == 100.0
+
+
+def test_cpu_series_no_complete_block_raises(tmp_path):
+    path = tmp_path / "cpu.txt"
+    path.write_text("not a cpu log\n")
+    with pytest.raises(ValueError, match="no complete 'Step' block"):
+        arepo.read_cpu_series(path)

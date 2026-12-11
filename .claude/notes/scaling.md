@@ -159,6 +159,10 @@ code (0.1% of total) → likely one-step offset vs a relative tol; unconfirmed.
 - **n0192 + n0384 done cleanly** (checked 2026-12-10/11): `end`, 6 snapshots, Time 0.51135,
   empty .err, nodes at full load at end. n0192 14274 steps, n0384 14136 steps. Log-only copy
   (both) = 318.7 MB: cpu.txt every step + large job .out (run #1's .out was 97 MB).
+- **Tool transcribed + tests written 2026-12-11** (`tests/test_scaling.py`, BenchID block in
+  `test_ids.py`, `read_cpu_series` block in `test_arepo.py`). Shared span = largest edge every
+  run reached → with n0047 (t0000-0200) in the set, headline + figure E are 0–200 Myr; Launch
+  E over 0–500 needs a Launch-only `--no-fig` call. Mirror n0094 is the run #1 symlink.
 - Memory at 384: 149.6 MB/task w/o generic (≈ run #1's 586 × 94/384) → 1800 is ample.
 - Matched step 994 (t≈0.0102): Launch 384 671.4 s vs Puma 94 1355.0 s cumulative →
   2.02× incl. init, 2.16× excl. (542.7 vs 1174.8 s).

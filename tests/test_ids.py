@@ -135,3 +135,64 @@ def test_old_b12_spelling_is_not_a_dataset_id():
     # The pre-2026-11-06 directory name: neither a SIM_ID nor ext_
     with pytest.raises(ValueError):
         parse_dataset_id("b12_model2")
+
+
+# --- BenchID: <machine>-<physics>_n<NNNN>_t<SSSS>-<EEEE>_r<k> -----------------------------------
+from amms.core.ids import BenchID, InvalidBenchID  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "puma-sh03_n0094_t0000-1000_r1",
+        "launch-sh03_n0384_t0000-0500_r1",
+        "launch-sh03_n12288_t0000-0500_r2",  # >4-digit task counts stay unpadded
+    ],
+)
+def test_bench_roundtrip(text):
+    assert str(BenchID.parse(text)) == text
+
+
+def test_bench_fields():
+    b = BenchID.parse("launch-sh03_n0192_t0000-0500_r1")
+    assert (b.machine, b.physics, b.ntask, b.t0_myr, b.t1_myr, b.repeat) == (
+        "launch",
+        "sh03",
+        192,
+        0,
+        500,
+        1,
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "puma-sh03_n094_t0000-1000_r1",  # 3-digit ntask
+        "puma-sh03_n00094_t0000-1000_r1",  # over-padded ntask: not canonical
+        "puma-sh03_n0094_t0000-1000_r01",  # padded repeat: not canonical
+        "puma-sh03_n0094_t000-1000_r1",  # 3-digit window start
+        "Puma-sh03_n0094_t0000-1000_r1",  # uppercase machine
+        "puma_sh03_n0094_t0000-1000_r1",  # underscore instead of the machine hyphen
+        "tamu/launch-sh03_n0094_t0000-1000_r1",  # a path separator in the machine
+        "smc_001_edw1_sh03",  # a SIM_ID is not a bench point
+    ],
+)
+def test_bench_rejects(text):
+    with pytest.raises(InvalidBenchID):
+        BenchID.parse(text)
+
+
+def test_bench_sorts_by_machine_then_ntask():
+    ids = [
+        "puma-sh03_n0094_t0000-1000_r1",
+        "launch-sh03_n0192_t0000-0500_r1",
+        "puma-sh03_n0047_t0000-1000_r1",
+        "launch-sh03_n0096_t0000-0500_r1",
+    ]
+    assert [str(b) for b in sorted(map(BenchID.parse, ids))] == [
+        "launch-sh03_n0096_t0000-0500_r1",
+        "launch-sh03_n0192_t0000-0500_r1",
+        "puma-sh03_n0047_t0000-1000_r1",
+        "puma-sh03_n0094_t0000-1000_r1",
+    ]

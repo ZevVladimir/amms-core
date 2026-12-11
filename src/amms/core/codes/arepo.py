@@ -16,6 +16,7 @@ import numpy as np
 
 __all__ = [
     "CpuBlock",
+    "CpuSeries",
     "CpuTimer",
     "DiskUsage",
     "EnergyLog",
@@ -27,6 +28,7 @@ __all__ = [
     "expected_snapshots",
     "read_config",
     "read_cpu",
+    "read_cpu_series",
     "read_energy",
     "read_memory_peak",
     "read_sfr",
@@ -169,6 +171,18 @@ class CpuBlock:
         return next(t.cumulative_s for t in self.timers if t.name == "total")
 
 
+@dataclass(frozen=True)
+class CpuSeries:
+    step: np.ndarray  # int
+    time: np.ndarray  # code units
+    ntask: int
+    cumulative_s: dict[str, np.ndarray]  # timer name -> cumulative wall [s] at each logged step
+    rows_dropped: int  # rows superseded by a restart
+
+
+_STEP = re.compile(r"^Step (\d+), Time: (\S+), CPUs: (\d+)")
+
+
 def read_cpu(path: str | os.PathLike) -> CpuBlock:
     """
     The last 'Step ...' block of cpu.txt (arepo-smuggle:src/logs/logs.cc:919-926): per timer
@@ -193,6 +207,69 @@ def read_cpu(path: str | os.PathLike) -> CpuBlock:
             CpuTimer(depth, " ".join(tok[:-5]), float(tok[-2]), float(tok[-1].rstrip("%")))
         )
     return CpuBlock(int(m[1]), float(m[2]), int(m[3]), timers)
+
+
+def read_cpu_series(path: str | os.PathLike, timers: tuple[str, ...] = ("total",)) -> CpuSeries:
+    """
+    Constructs a series of every 'Step' block from cpu.txt (arepo-smuggle:src/logs/logs.cc:919-926)
+    Keeps only the cumulative column of the named timers
+    Follows the row layout of read_cpu()
+
+    cpu.txt logs every step, so do one pass, using regex for the headers
+    A timer coutns at its first occurance in a block at any depth
+    A truncated last block (e.g. a job killed mid-write) is dropped
+    Missing timer anywhere else raises
+    Restart-superseded rows are dropped (using _final_pass())
+    Raises if NTask changes or a cumulative timer decreases after that drop:
+        a counter that resets at a restart is unseen so far
+        so we refuse rather than guess an offset
+    """
+    want = set(timers)
+    steps: list[int] = []
+    times: list[float] = []
+    ntasks: set[int] = set()
+    vals: dict[str, list[float]] = {k: [] for k in timers}
+    cur: dict[str, float] | None = None  # timers found in the open block; None once complete
+
+    with open(path) as f:
+        for line in f:
+            if line.startswith("Step "):
+                if cur is not None:
+                    raise ValueError(f"{path}: step {steps[-1]} lacks {sorted(want - cur.keys())}")
+                m = _STEP.match(line)
+                if not m:
+                    raise ValueError(f"{path}: unrecognised header {line.strip()!r}")
+                steps.append(int(m[1]))
+                times.append(float(m[2]))
+                ntasks.add(int(m[3]))
+                cur = {}
+                continue
+            if cur is None:
+                continue
+            tok = line.split()
+            if len(tok) < 6:
+                continue  # column header or blank
+            name = " ".join(tok[:-5])
+            if name in want and name not in cur:
+                cur[name] = float(tok[-2])
+                if len(cur) == len(want):
+                    for k, v in cur.items():
+                        vals[k].append(v)
+                    cur = None
+    if cur is not None:  # the last block is truncated
+        steps.pop()
+        times.pop()
+    if not steps:
+        raise ValueError(f"no complete 'Step' block in {path}")
+    if len(ntasks) != 1:
+        raise ValueError(f"{path}: NTask changes {sorted(ntasks)}; one run per series")
+    t = np.array(times)
+    keep = _final_pass(t)
+    cum = {k: np.array(v)[keep] for k, v in vals.items()}
+    for k, v in cum.items():
+        if np.any(np.diff(v) < 0):
+            raise ValueError(f"{path}: cumulative {k!r} decreases; timer reset at a restart?")
+    return CpuSeries(np.array(steps)[keep], t[keep], ntasks.pop(), cum, int((~keep).sum()))
 
 
 @dataclass(frozen=True)
