@@ -149,6 +149,16 @@ code (0.1% of total) → likely one-step offset vs a relative tol; unconfirmed.
 - **Submitted 2026-12-10 12:54:** n0096 job 434512 (lc20, shared: CPUAlloc 144/192 at start
   → 48 cores of neighbours), n0192 434513 (lc22, alone), n0384 434514 (lc[31-32]). At +2 min:
   225 / 17 / 0 steps (n0384 presumably still in init; smoke init was 129 s + healthtest).
+- **Analysis (user, 2026-12-10):** Launch log copies (no snapshots/restartfiles/IC/binary) go
+  into the Puma campaign dir `~/sims/benchmarks/smc-scaling/<launch bench_id>/` + a
+  `MIRROR_OF` file naming the Launch path; analysis runs on Puma. **Build the scaling tool
+  now** (`ids.BenchID`, `codes.arepo.read_cpu_series`, `analysis/scaling.py`,
+  `tools/scaling_table.py` → `amms scaling-table`); user transcribes, Claude writes tests
+  after approval. E only within a machine (ref = its smallest-NTask point); across machines
+  compare core-h/Gyr. Window ends: reach rounded to whole Myr (TimeMax 0.51135 = 499.99 Myr).
+- **n0192 + n0384 done cleanly** (checked 2026-12-10/11): `end`, 6 snapshots, Time 0.51135,
+  empty .err, nodes at full load at end. n0192 14274 steps, n0384 14136 steps. Log-only copy
+  (both) = 318.7 MB: cpu.txt every step + large job .out (run #1's .out was 97 MB).
 - Memory at 384: 149.6 MB/task w/o generic (≈ run #1's 586 × 94/384) → 1800 is ample.
 - Matched step 994 (t≈0.0102): Launch 384 671.4 s vs Puma 94 1355.0 s cumulative →
   2.02× incl. init, 2.16× excl. (542.7 vs 1174.8 s).

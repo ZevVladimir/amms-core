@@ -31,6 +31,13 @@ SIM_ID_RE = re.compile(
 
 EXT_ID_RE = re.compile(r"^ext_(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)$")
 
+BENCH_ID_RE = re.compile(
+    r"^(?P<machine>[a-z][a-z0-9]*)-(?P<physics>[a-z0-9]+)"
+    r"_n(?P<ntask>\d{4,})"
+    r"_t(?P<t0>\d{4})-(?P<t1>\d{4})"
+    r"_r(?P<repeat>\d+)$"
+)
+
 
 class InvalidSimID(ValueError):
     """Raised when a string is not a valid simulation identifier."""
@@ -38,6 +45,10 @@ class InvalidSimID(ValueError):
 
 class InvalidDatasetID(ValueError):
     """Raised when a string is neither a SIM_ID nor an ext_<slug> dataset name"""
+
+
+class InvalidBenchID(ValueError):
+    pass
 
 
 @dataclass(frozen=True, order=True)
@@ -118,6 +129,47 @@ class ExtID:
 
 
 DatasetID = SimID | ExtID
+
+
+@dataclass(frozen=True, order=True)
+class BenchID:
+    """
+    Benchmark point: <machine>-<physics>_n<NNNN>_t<SSSS>-<EEEE>_r<k> (e.g. puma-sh03_n0094_t0000-1000_r1)
+    machine = machines.yaml key
+    t = sim-time extent of the dir's logs [Myr]
+    k = repeat of an identical config (a noise test) NOT a run counter
+    NOT a dataset id: bench points report into their campaign's figures (bench_<campaign>)
+    """
+
+    machine: str
+    physics: str
+    ntask: int
+    t0_myr: int
+    t1_myr: int
+    repeat: int
+
+    def __str__(self) -> str:
+        return (
+            f"{self.machine}-{self.physics}_n{self.ntask:04d}"
+            f"_t{self.t0_myr:04d}-{self.t1_myr:04d}_r{self.repeat}"
+        )
+
+    @classmethod
+    def parse(cls, text: str) -> BenchID:
+        m = BENCH_ID_RE.match(text)
+        if not m:
+            raise InvalidBenchID(f"{text!r} is not <machine>-<physics>_n<NNNN>_t<SSSS>-<EEEE>_r<k>")
+        bid = cls(
+            m["machine"],
+            m["physics"],
+            int(m["ntask"]),
+            int(m["t0"]),
+            int(m["t1"]),
+            int(m["repeat"]),
+        )
+        if str(bid) != text:  # one spelling per identity: rejects r01, n00094
+            raise InvalidBenchID(f"{text!r} is not canonical; use {bid}")
+        return bid
 
 
 def parse_dataset_id(text: str) -> DatasetID:
