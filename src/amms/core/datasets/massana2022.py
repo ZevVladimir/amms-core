@@ -11,13 +11,13 @@ File unit is 1e-9 Msun/yr/pc^2
 
 from __future__ import annotations
 
-from importlib.resources import files
+from pathlib import Path
 
 import numpy as np
 
 from amms.core.datasets.obs import ObsSFH, contiguous_edges
 
-DATA = files("amms.core.datasets") / "data" / "massana2022"
+DATA = Path(__file__).parent / "data" / "massana2022"
 SFH_FILE = "Massana22_Fig2_SFR_table_completeness25.txt"
 FILE_UNIT_TO_MSUN_YR_KPC2 = 1e-9 * 1e6  # 1e-9 Msun/yr/pc^2 -> Msun/yr/kpc^2
 
@@ -27,7 +27,7 @@ def sfh_path():
 
 
 def load_sfh() -> ObsSFH:
-    # Column order in the fileA: age_min age_max mean_SFR high_SFR low_SFR
+    # Column order in the file: age_min age_max mean_SFR high_SFR low_SFR
     age_min, age_max, mean, high, low = np.loadtxt(sfh_path(), unpack=True)
     if not np.all((low <= mean) & (mean <= high)):
         raise ValueError("expected low <= mean <= high in every row; column order changed?")
@@ -43,6 +43,6 @@ def load_sfh() -> ObsSFH:
             "file": SFH_FILE,
             "file_unit": "1e-9 Msun/yr/pc^2",
             "band": "Hidalgo+2011 / Rusakov+2021 uncertainties",
-            "completeness": "50% at M_I = 2.5 (inferred from filename 'complteness25')",
+            "completeness": "50% at M_I = 2.5 (inferred from filename 'completeness25')",
         },
     )
