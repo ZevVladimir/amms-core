@@ -34,7 +34,9 @@ Read before proposing anything about benchmarks, scaling runs, CPU-cost estimate
 - bench_id `<cluster>-<physics>_n<NNNN>_<window>_r<k>` (`puma-sh03_n0096_settled_r1`),
   windows `settled`/`startup`. Identity parsed from the name (metadata.py is frozen; cpu.txt
   header gives CPUs), yaml carries only the why.
-- Figure `$AMMS_PRODUCTS/bench_<campaign>/figures/scaling.png`; tool `amms scaling-table`.
+- Figure `$AMMS_PRODUCTS/bench_<campaign>/figures/scaling_<physics>.png` (**user 2026-12-14**,
+  was `scaling.png`, which a second physics token would overwrite; existing edw1 figure →
+  `scaling_sh03.png`; provenance is embedded in the PNG, no sidecar); tool `amms scaling-table`.
 - Code: `ids.BenchID`, `config.paths.bench_root()`, `codes.arepo.read_cpu_series`,
   `analysis/scaling.py`, `tools/scaling_table.py`.
 
@@ -163,9 +165,66 @@ code (0.1% of total) → likely one-step offset vs a relative tol; unconfirmed.
   `test_ids.py`, `read_cpu_series` block in `test_arepo.py`). Shared span = largest edge every
   run reached → with n0047 (t0000-0200) in the set, headline + figure E are 0–200 Myr; Launch
   E over 0–500 needs a Launch-only `--no-fig` call. Mirror n0094 is the run #1 symlink.
+- **Results 2026-12-11 (`amms scaling-table`, init excluded; pins reproduced: Puma E 0.75,
+  100–200 core-h/Gyr 1620/2103).** Wall 0–500 Myr: 7.86 / 4.78 / 3.82 h (96/192/384).
+  E vs n0096 over 0–500: 0.82 (192), 0.51 (384) → 192→384 across nodes E ≈ 0.63, S 1.25 for
+  1.6× SU. core-h/Gyr 0–500: 1510 / 1835 / 2932. Per core ≈ Puma: half-node 1551 vs 1562
+  (0–200), full-node 1800 vs 1960 (200–500). Full Launch node ≈ 2.1× run #1's speed (104 vs
+  48.8 Myr/h). E(0–5 Myr) poor at 384 (0.32): startup transient. treegrav share rises
+  53.6→57.1→60.6%. Peano overrides 7/22/32 (run #1 17). Memory w/o generic 632/272/150
+  MB/task. M* formed 7.13/7.13/7.11e7. Recommendation given: production on 1 full node (192);
+  2 nodes only if wall-clock-bound. run-summary disk section is meaningless on mirrors (no
+  snapshots/restartfiles copied).
 - Memory at 384: 149.6 MB/task w/o generic (≈ run #1's 586 × 94/384) → 1800 is ample.
 - Matched step 994 (t≈0.0102): Launch 384 671.4 s vs Puma 94 1355.0 s cumulative →
   2.02× incl. init, 2.16× excl. (542.7 vs 1174.8 s).
+
+## Low-res set (user, 2026-12-11)
+- 10× fewer particles in **every** component (keeps edw1's equal-mass design → extends,
+  doesn't reopen, the 2026-12-10 "stays edw1" call). Same Config/params as the edw1 Launch
+  set except resolution-dependent ones. Bulge removal NOT mixed in.
+- **IC tag `edwlr1`** (settled), dir `ics/ethan_dwarf_1e5/` (proposed with it). Input =
+  edw1's with N_HALO 3e6 / N_GAS 1e5 / N_DISK 2e4 / N_BULGE 2e3, new OutputFile.
+- **bench_id physics token `sh03lr`** ("for now", user) in campaign `smc-scaling`:
+  `launch-sh03lr_n<NNNN>_t0000-0500_r1`. No code change. One `scaling-table` call per
+  resolution (E ref = smallest NTask per machine; mixing resolutions → meaningless E);
+  compare resolutions via core-h/Gyr.
+- Proposed points: Launch 48/96 shared, 192/384 exclusive, 0–500 Myr; optional Puma 94.
+  Estimate ~500 SU (worst ~1k). Expect E(384) ≪ 0.51 (~17k particles/task at 192).
+- **Silent trap:** `ReferenceGasPartMass` must be ×10 vs run #1 or AREPO refines gas back
+  to high res; verify gas cell count ≈ 1e5 + grid in smoke. run #1's value: read from
+  `<run dir>/param.txt-usedvalues` (run-dir root; the `output/` path I gave was wrong).
+- **Softening stays 0.07 (user, 2026-12-11)** — isolates N/task as the only cost variable.
+  Under-softened for ~5000 Msun particles (mass^1/3 → 0.15) → cost tests only, never
+  physics runs. User wants this **noted explicitly**: put it in every point's `changes`/notes
+  and the Obsidian bench table. A low-res production run would need its own reference.
+- **Points settled 2026-12-14 (user):** Launch 48/96 shared, 192/384 exclusive; Puma 47
+  shared + 94; all 0–500 Myr. Walls 8/6/4/4 h (48/96/192/384), TimeLimitCPU = wall.
+  Staged submit: Launch n0192 first, check gas cell count (timebins.txt) at ~10 min, then
+  the rest — no separate `_smoke`. Run ReferenceGasPartMass 5.96514e-07 (pending grid-log
+  cross-check). Grid job 2026-12-14: SHIFT_BY_HALF_BOX applied (xmin_gas ≈ 81 > 0 → patch
+  should skip the second shift); output file not yet present at first check.
+- **n0192 lr submitted 2026-12-14** job 447991 (lc02). Gas cells 240,341 → 258,689 at step 1
+  → 300,739 at t=0.165 (+25%; run #1 +13% early) → no refinement back to high res. Fast:
+  t=0.165 at ~8.5 min, 3340 steps → ~30 min for 0–500 Myr; 4 h walls are ~8× too long.
+  **Done clean:** COMPLETED 0:0, Elapsed 24:27 (≈78 SU), 6 snaps, `end`, Time 0.51135,
+  **8884 steps** (edw1 n0192: 14274), Without Generic **46.4 MB/task** (edw1 272), node
+  alone (CPUAlloc 192 start/end). n0096 job 448011 (lc05), n0384 448012 (lc[03-04]),
+  started 11:24. filexfer push from Launch: 3 bad passwords → "Connection refused" block.
+  **Corrected 2026-12-14:** edw1 n0047 ran **exclusive** (`run.sh` `--exclusive --mem=0`,
+  mtime 18:30 before its 23:01 start; MaxMemSize 9000) — the "shared" claim above is wrong.
+  Low-res Puma 47/94 copied from it, both exclusive; run #1 vs n0047 param differ only in
+  TimeLimitCPU/MaxMemSize/TimeMax. Its run.sh also
+  hardcodes `--chdir=<xdisk>/.../puma-sh03_n0047_t0000-0200_r1` → copies must rewrite it.
+  **n0048 dropped (user, 2026-12-14)**: matches the edw1 Launch set 96/192/384 (E ref n0096).
+  Walls n0096 2 h, n0384 1 h.
+- IC dir mirrors `ics/ethan_dwarf_1e6/` (run_make_dwarf.sh, run_grid.sh, grid param,
+  Config_makegrid.sh, build_commit.txt, sha256.txt, sanity/). User wants an Obsidian how-to
+  for MakeGalaxy → arepo_grid; needs Puma's scripts pasted first (2026-12-11).
+- Laptop copy of the arepo_grid param (`~/smc/ics/make_ics_from_ethan/arepo_grid/
+  parameterfiles/grid_dwarf_live_1e6.txt`) has ReferenceGasPartMass 6.3345e-07 (≈10×
+  edw1 gas mass) and MinimumDensityOnStartUp 5e-10 vs run #1 1e-10 — may not be what
+  produced edw1 on Puma; check Puma's copy before reusing.
 
 ## Revised 2026-12-08 (user) — supersedes the full-1-Gyr node-count plan where they conflict
 - Length ~500 Myr (window token `t0000-0500`; TimeMax 0.5114 code units = recorded change).

@@ -2,7 +2,7 @@
 `amms scaling-table --campaign <name> <bench dir>...`
 
 Builds strong-scaling comparison tables (markdown is provided to be placed in Obsidian)
-Creates a plot comparison: <products>/bench_<campaign>/figures/scaling.png
+Creates a plot comparison: <products>/bench_<campaign>/figures/scaling_<physics>.png
 
 Identity = the dir *name* as a BenchID, read without resolving
 E only vs the smallest-NTask point on the same machine (hardware differs across machines)
@@ -89,7 +89,7 @@ def _figure(pts, ref, edges, chg, m0, m1, out: Path, campaign: str) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     path = savefig(
         fig,
-        out / "scaling.png",
+        out / f"scaling_{pts[0].bid.physics}.png",
         source=f"bench_{campaign}",
         repo=Path(__file__).parent,
         extra={"runs": [str(p.bid) for p in pts], "edges_myr": edges, "span_myr": [m0, m1]},

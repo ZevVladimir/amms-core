@@ -78,6 +78,9 @@ generic buffers 586 MB/task (arepo-output.md), so 1800 should fit — confirm in
 ## Transfer
 - TCP 22 to `hpc.arizona.edu` open from Launch login → pull from UA with rsync/scp
   (Duo prompt in the interactive terminal). Globus still unchecked.
+- **2026-12-14: 3 bad passwords from launch-login2 → filexfer refuses port 22 from Launch**
+  (laptop still connects → IP block on Launch only, duration unknown; several hours so far).
+  Stop at the 2nd `Password:` prompt. If it persists: UA HPC support ticket.
 - User's pastes sometimes include the shell prompt → first command of a block errors
   (`clustername` never ran 2026-12-08). Ask for prompt-free paste when output is missing.
 
@@ -139,6 +142,21 @@ generic buffers 586 MB/task (arepo-output.md), so 1800 should fit — confirm in
   `output_smoke/` → pulled 9.4 GB of Puma smoke restartfiles (delete). Run #1's Puma dir still
   holds those restartfiles (cleanup candidate on /xdisk; user's call).
 - `srun` steps inside a job inherit the job's task count → give `--ntasks` explicitly.
+
+## Published specs (for citing; web, 2026-12-11)
+hprc.tamu.edu pages 403 to Claude's fetcher → HPRC facts come from search snippets only;
+support.access-ci.org/documentation/resources/tamu-launch read in full.
+- ACCESS page: 45 Dell nodes (35 CPU, 10 GPU), 2× AMD EPYC 9654 (Genoa) = 192 cores/node;
+  CPU 384 GB, GPU 768 GB + 2× A30 24 GB; Slurm; default 1024 MB/CPU; $HOME 10 GB/10k files
+  (backed up), $SCRATCH 1 TB/250k (not), $PROJECT 5 TB/500k, purged 90 d after allocation
+  expires. No direct SSH, OnDemand only; US-academic only. Catalog says GPU use is the main
+  purpose (relevant if a proposal asks for CPU time).
+- HPRC hardware page (snippet): 8,640 cores, RHEL 8, HDR100 InfiniBand (one switch), 436 TFLOPS
+  peak (consistent: CPUs ~332 + GPUs ~104). Storage conflicts: 2.2 PB usable / "2 PB ZFS NFS"
+  / comparison table 3.3 PB → don't quote a number. Production "Dec 11, 2023" (wiki snippet only).
+- Funding: NSF award 2232895 (CC* Regional Computing; PI Honggao Liu), hprc.tamu.edu/launch.
+  Award abstract on nsf.gov not retrieved.
+- Our measurements agree: 12.3 GB/s ≈ HDR100 line rate; MemTotal 386,011 MB.
 
 ## Still unknown
 Home quota, scratch purge, SU charging for non-exclusive jobs, Globus collection, compute-node hostname / SLURM_CLUSTER_NAME.

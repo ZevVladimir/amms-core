@@ -33,6 +33,17 @@ broken file. `.parameters` is `%g` (6 sig. digits, ~5e-6 rel) → `MASS_RTOL = 1
   `MD 0.0070310` (=0.0445×0.158, keeps stellar disk mass), `GasFraction 0`, `N_GAS 0`,
   new OutputFile; all else same. Halo +3.9% (absorbs gas mass, `makegalaxy:structure.c:88-90`),
   new random draws, no grid step. Location/filename not decided.
+- **`edwlr1` (in progress, 2026-12-14)** = edw1 ×0.1 N every component,
+  `/groups/gbesla/zvladimir/ics/ethan_dwarf_1e5/`. Input diff vs edw1 = N_* + OutputDir/File
+  only (verified). Stage-1 `ics_dwarf_live_1e5.hdf5` sha256 `77174c4236ee41ac…` (in
+  `sha256.txt`), ic-sanity all PASS (gas 0.0596514 = edw1, so run ReferenceGasPartMass
+  5.96514e-07). Grid step 2026-12-14 (24 tasks): `-with-grid` sha256 `451f899b34ed…`,
+  NumPart_Total [240341, 3e6, 2e4, 2e3] (gas cells ≈ 0.101× edw1's → really 10× lower,
+  background adds ~140k), gas mass 0.0596514 before = after remap, disk median
+  (100.01, 100.01, 100.00) → single shift; grid log suggests ReferenceGasPartMass 5.96514e-07
+  (= run value). ic-sanity `--gridded` PASS. Dir holds `build_commit.txt`,
+  `build_patch.diff`, `arepo_grid_sha256.txt`, `arepoconfig_used.h`; failed 31-task log in
+  `failed/`. Tag registration pending.
 - `smct1` = `/groups/gbesla/zvladimir/ics/smc_test/ics_smc.hdf5`, sha256
   `ba288d154e51774b106e296d44504eae7da263b6e84339cf5fdd4ab701930a6b`.
   `NumPart_Total=[522000 gas, 500000 dm, 1044000 disk, 0, 0, 1 BH]`, `HubbleParam=1`,
@@ -79,9 +90,35 @@ broken file. `.parameters` is `%g` (6 sig. digits, ~5e-6 rel) → `MASS_RTOL = 1
   *gas* mesh is periodic even with non-periodic gravity — keep outflows inside BoxSize.
   Diff the logged gas mass before/after remap; the printed `ReferenceGasPartMass`
   inherits any loss.
-- Grid-step Puma constraints: NTask <= `min_topleave_num` (61 for BoxSize 200);
+- Grid-step Puma constraints: NTask <= `min_topleave_num` = (len_gas·GridSize/BoxSize)³
+  (`arepo-grid:src/add_backgroundgrid/add_bggrid.c:445-472`; GridSize never doubles when
+  BoxSize/len_gas < GridSize param 20) → depends on the sampled gas extent: edw1 61,
+  edwlr1 **28** (31 tasks failed 2026-12-14; fewer gas particles → smaller extent);
   `MaxMemSize` must fit memory/task (9000 with `cpus-per-task=2` worked). Output lands
   at `<InitCondFile>-with-grid`, beside the input (`arepo-grid:src/io.c:796`).
+
+- **Grid-step param values that are inert** (verified 2026-12-11, laptop arepo_grid = same
+  lines): `init()` returns at `add_backgroundgrid()` (`arepo-grid:src/init.c:1351`) before
+  `MinimumDensityOnStartUp` (`init.c:1554`) is applied; `ReferenceGasPartMass` only sets
+  TargetGasMass/prints (`init.c:366-378`). So edw1's grid param (6.3345e-07, 5e-10,
+  MeanVolume, HubbleParam 0.7) didn't shape the IC; run values live in the run param
+  (run #1: ReferenceGasPartMass 5.96514e-08, MinDens 1e-10, softening 0.07 all types,
+  GasSoftFactor 2.5). Grid log prints "Suggested value for ReferenceGasPartMass" = gas mass
+  after remap / old gas count (`add_bggrid.c:290-292`) → cross-check for the run param.
+- **edw1 provenance gap:** `build_commit.txt` = f18a5b80 but the gas-only shift patch is
+  **uncommitted** in Puma `~/codes/arepo-grid` (branch `grid-noshift`; `git diff --stat`:
+  `add_bggrid.c` +5/-1, `systypes.make` 8/8) → the commit alone doesn't reproduce edw1;
+  only the hand note in `sha256.txt` says "patch". New ICs: save `git diff` + binary sha256.
+- **`run_grid.sh` hardcodes `--chdir=.../ethan_dwarf_1e6`** + writes build_commit/arepoconfig
+  there → a copied script run unchanged would overwrite edw1's registered `-with-grid`
+  (output = `<InitCondFile>-with-grid`). New scripts: no `--chdir`, sbatch from the IC dir.
+- edw1 `run_make_dwarf.sh`: `--account=ejahn`, 72 h, log to `./output_dwarf/` (must exist
+  before sbatch), `module load gsl hdf5` only.
+- **MakeGalaxy output naming** (`makegalaxy:main.c:120-139`): appends `.hdf5` if absent →
+  `OutputFile x.dat` writes `x.dat.hdf5` and the `.vc` name comes from an unterminated
+  `strncpy` (garbled/empty). `OutputFile x.hdf5` → clean `x.hdf5` + `x.vc` (cwd). Use that.
+- Background grid cell count is not set by N_GAS (edw1: 1e6 gas → 2,374,442 cells; run #1
+  end 1.94M) → a 10× lower N_GAS IC may have ≫1e5 cells; read the grid log counts.
 
 ## Generator facts
 

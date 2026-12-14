@@ -123,7 +123,8 @@ Pin: all LMC stars, 100 Myr last bin ≈ 0.0488. **Target figure:** LMC–SMC di
 11. Migrate `lmcsmcmw/scripts/plot_*.py` to `provenance.savefig`.
 12. Hand-written `metadata.yaml` for run #1 (`status: done`, fill `<...>` fields).
     Fields `summary` (one line), `baseline` (SIM_ID this is a variant of, null for a
-    root run), `changes` (list, vs baseline) decided 2026-11-22. `baseline` ≠ `parent`
+    root run), `changes` (list, vs baseline) decided 2026-11-22 — **only what differs from baseline**;
+    notable-but-unchanged (e.g. low-res softening kept 0.07) goes in `notes` (user, 2026-12-14). `baseline` ≠ `parent`
     (parent = restart lineage). `machine` (value = `machines.yaml` key: `puma`, `launch`)
     decided 2026-12-10 — one scalar per run; a cross-machine restart chain will need a
     per-segment form (unseen, don't design yet). Run #1's yaml has a silent typo
