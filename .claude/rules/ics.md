@@ -24,9 +24,17 @@ broken file. `.parameters` is `%g` (6 sig. digits, ~5e-6 rel) → `MASS_RTOL = 1
   sha256 `617facab35305df8b516dfbc26b50b632a44278f2c35ad4fe7d8a31b7a327f47` —
   **reuse it, never regenerate just to fix the grid** (grid step ~2 min).
 - edw1 input (`dwarf_input_live_1e6.txt`): N_HALO 30M, N_DISK 2e5, N_GAS 1e6, N_BULGE 2e4,
-  `H 0.7` fixed (LAMBDA 0). H0=0.1 (h=1) reproduces the gas budget → M200 ≈ 1.59e10;
-  particle masses halo ~507 / gas ~597 / disk ~560 / bulge ~398 Msun — **equal-mass by
-  design** (anti spurious heating); don't lower N_HALO for cost. **Header confirmed
+  `H 0.7` = **disk scale length** (kpc), not Hubble; MakeGalaxy hardcodes `HUBBLE 1.0`
+  (`makegalaxy:globvars.h:35`, written to header HubbleParam) → code-unit M200 ≈ 1.59;
+  particle masses halo ~507 / gas ~597 / disk ~560 / bulge ~398 (×1e10/1e10 code) —
+  **equal-mass by design** (anti spurious heating, Ludlow+19 caveat in Jahn+23 §3.1.1;
+  N_DM = 30 N_gas there); don't lower N_HALO for cost.
+  **Ethan treats code units as h-scaled, h = 0.7** (Jahn+23 MNRAS 520 461, Table 1: run
+  `HubbleParam 0.7`; m_bary ≈ 850 = 597/0.7, m_DM ≈ 723 = 507/0.7 — paper prints "7200",
+  typo; M200 2.17e10 ≈ 1.59/0.7; but softening quoted 16 pc = 0.016 code, not /h). Run #1
+  used HubbleParam 1 → physical Msun = code → **run #1 is a 0.7×-mass/length/time version
+  of Ethan's galaxy**, and the Msun figures above are code×1e10 under h=1. `codes/arepo.py`
+  `Units` divides by `hubble`, so analysis follows whatever the run used. **Header confirmed
   2026-12-07** (gridded file): NumPart_Total [2374442, 30000000, 200000, 20000, 0, 0];
   MassTable [0, 5.0679e-8, 5.5967e-8, 3.9800e-8] → types 1-3 have no `Masses` dataset.
 - **`edwnb1` (planned, 2026-12-07)** = DM+stars cost control: edw1 input with
@@ -44,6 +52,11 @@ broken file. `.parameters` is `%g` (6 sig. digits, ~5e-6 rel) → `MASS_RTOL = 1
   (= run value). ic-sanity `--gridded` PASS. Dir holds `build_commit.txt`,
   `build_patch.diff`, `arepo_grid_sha256.txt`, `arepoconfig_used.h`; failed 31-task log in
   `failed/`. Tag registration pending.
+- **`hrsmc1`** (registered 2026-12-16) = Himansh's gas-free Gadget-4 SMC IC,
+  `/groups/gbesla/zvladimir/ics/rathore_lmcsmcmw36/ics_smc.hdf5`, sha256 `c0aab800…0f27`;
+  ic-sanity upstream_hash PASS, no budget check (only MakeGalaxy *input* params on hand).
+  Header + context: `.claude/notes/rathore-repro.md`. Same N per type and halo mass as
+  smct1 but a **different realization** (coords differ, checked 2026-12-16).
 - `smct1` = `/groups/gbesla/zvladimir/ics/smc_test/ics_smc.hdf5`, sha256
   `ba288d154e51774b106e296d44504eae7da263b6e84339cf5fdd4ab701930a6b`.
   `NumPart_Total=[522000 gas, 500000 dm, 1044000 disk, 0, 0, 1 BH]`, `HubbleParam=1`,
@@ -182,3 +195,11 @@ broken file. `.parameters` is `%g` (6 sig. digits, ~5e-6 rel) → `MASS_RTOL = 1
 - smc_test `Zmet0=0.032` is the MW template (~2x solar), not SMC.
 - Open regeneration decisions: Zmet0, FactorForSofterEQS, halo truncation, V200's
   assumed h (ask Ethan for his dwarf too).
+- **edwnb1 input verified 2026-12-16** (diff vs edw1 = OutputDir/File, MD, N_GAS, GasFraction).
+  **No TREECOOL needed:** the read is under `#ifdef IONIZETABLE` (`makegalaxy:cooling.c:833-835`),
+  not set in the Makefile; edw1's log has no "ionization table" line (checked 2026-12-16).
+  Binary check: `strings MakeGalaxy_new | grep -c TREECOOL` → 0. (I once claimed otherwise.)
+- **Obsidian IC notes wanted (user 2026-12-16):** per-IC note with parameter-choice table
+  linking Zotero paper notes (`[[citekey]]`, `Files/Papers/`), motivated by the upcoming own
+  LMC IC. **Settled:** `Research/AMMS/ICs/<tag>.md`, `type: ic`, no hashes/counts (derivable);
+  created via `Templates/Scripts/new_ic.js`; notes exist for edw1, edwlr1, edwnb1. IC-dir README stays as the on-Puma, group-readable record.

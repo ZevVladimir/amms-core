@@ -37,6 +37,8 @@ Notes in `.claude/notes/` are **not** auto-loaded — read on demand:
 - `scaling.md` — SMC scaling campaign: decisions, bench layout/IDs (2026-12)
 - `launch.md` — TAMU Launch (ACCESS): 10k-SU allocation, 192-core nodes, MaxMemSize trap,
   modules, unknowns. Claude can't reach its docs (403) or shell (OnDemand).
+- `rathore-repro.md` — AREPO rerun of Himansh's gas-free Gadget-4 ICs (`hrsmc1`): decisions,
+  his Gadget-4 setup, AREPO mapping (2026-12-16)
 - `magclouds-review.md` — Rathore's utils: port list, 3 silent bugs, 2 open questions.
   Named rotations + bar m=2 phase done 2026-11-19 (facts in `rules/maps.md`).
 
@@ -127,8 +129,10 @@ Pin: all LMC stars, 100 Myr last bin ≈ 0.0488. **Target figure:** LMC–SMC di
     notable-but-unchanged (e.g. low-res softening kept 0.07) goes in `notes` (user, 2026-12-14). `baseline` ≠ `parent`
     (parent = restart lineage). `machine` (value = `machines.yaml` key: `puma`, `launch`)
     decided 2026-12-10 — one scalar per run; a cross-machine restart chain will need a
-    per-segment form (unseen, don't design yet). Run #1's yaml has a silent typo
-    `sim_id: smc_001_edw1-sh03` (hyphen) — user to fix. Hand-copied into the Obsidian sim note frontmatter until
+    per-segment form (unseen, don't design yet). **`sim_id` is a yaml field** (user
+    2026-12-17; validate with `ids.py`); fixed run #1 + smc_004 yamls: summary, sim_id,
+    baseline, parent, machine, changes `[]`, status, notes, (+ `benchmark` on bench points).
+    Hand-copied into the Obsidian sim note frontmatter until
     a generator exists (post-`metadata.py`); hand-write only the why, never numbers
     derivable from IC/usedvalues/Config.
 13. Puma checks asked 2026-11-10 (PartType4 ages: answered, none — see arepo-output.md):
@@ -142,8 +146,12 @@ Pin: all LMC stars, 100 Myr last bin ≈ 0.0488. **Target figure:** LMC–SMC di
 
 **"Where is everything" (user, 2026-11-06):** products/figures → products attrs +
 `build_catalog` (+ `amms where`); everything else → generated layout map (`amms layout`)
-walking `machines.yaml` roots. Not frozen. Vault on desktop, Syncthing-synced → Puma
-writes one md, laptop rsyncs into the vault (vault path still needed). No scrontab →
+walking `machines.yaml` roots. Not frozen. Vault Syncthing-synced; **laptop copy
+`/home/zvladimir/Obsidian/Main_Vault`, readable by Claude — read it, never write it unless
+asked.** AMMS notes `Research/AMMS/{Simulations/<project>/<sim_id>.md, Simulations/Plans/,
+Decisions/, Meetings/}`; sim template `Templates/Run_Template.md` (Templater); project index
+`Simulations/smc.md` = Dataview table of `type: sim`. Puma writes one md, laptop rsyncs into
+the vault. No scrontab →
 `amms layout || true` as the last line of every job script. Proposed output
 `~/amms-layout/LAYOUT.md`.
 

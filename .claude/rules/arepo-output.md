@@ -35,9 +35,18 @@ paths:
   (`arepo-smuggle:src/cooling_sfr/starformation.cc:47`) → `read_sfr` rebuilds it as
   `cumsum(col 5)`. Validated on sh03 (4e-7 rel, no restart).
 - Laptop copy of sh03 sfr.txt: `~/arepo-sims-output/sfr.txt` (no usedvalues beside it).
-- cpu.txt cumulative-across-restarts is **unverified** — no restart has happened yet.
-  Source says it continues: `CPU_Sum` is in `All` (`arepo-smuggle:src/data/allvars.h:2029`),
-  which the restart files save.
+- **cpu.txt cumulative continues across a flag-1 restart — verified 2026-12-14** (edw1 n0047,
+  restart at 0.2045 with TimeMax raise): time strictly increasing, `total` never drops, one
+  ~167 s jump at the boundary (vs ~2 s/step) = restart load/init (± seg0's final write), so
+  `scaling-table` counts restart overhead as wall, as production pays it. `CPU_Sum` is in `All`
+  (`arepo-smuggle:src/data/allvars.h:2029`), saved in restart files. No duplicate step at the
+  boundary (restart written at final time). Warnings printed: `restart.cc:232` TimeLimitCPU,
+  `:475` TimeMax.
+- **A run that reached TimeMax still writes restart files at the final time**, "to continue beyond
+  final time" (`arepo-smuggle:src/main/run.cc:533-534`), after the `end` file → flag 1 with a raised
+  TimeMax resumes exactly at the old TimeMax, no overlap. A stale `output/end` survives the
+  restart → remove it first or the completion sentinel lies. Logs open `"a"` on any restart
+  (`arepo-smuggle:src/logs/logs.cc:58`). MaxMemSize is not in the re-read list.
 - Restart from restartfiles (flag 1): **same NTask required** (one file per task). TimeMax may be
   raised but never lowered (`arepo-smuggle:src/io/restart.cc:472-476,1694-1697`) →
   `readjust_timebase` doubles the timebase interval → **timebin indices shift across the

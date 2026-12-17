@@ -164,7 +164,7 @@ def main(argv: list[str] | None = None) -> None:
 
     rows = [
         ("Finished cleanly", "yes" if (out / "end").exists() else "**NO** (no output/end)"),
-        ("Sim time reached", f"{cpu.time * units.time_myr:.1f} of {tmax * units.time_myr:.0f} Myr"),
+        ("Sim time reached", f"{cpu.time * units.time_myr:.1f} of {tmax * units.time_myr:.1f} Myr"),
         ("Steps / MPI tasks", f"{cpu.step} / {cpu.ntask}"),
         ("Wall time", f"{wall_h:.2f} h"),
         ("Speed", f"{cpu.time * units.time_myr / wall_h:.1f} Myr per wall-hour"),
@@ -187,9 +187,20 @@ def main(argv: list[str] | None = None) -> None:
         e = arepo.read_energy(out / "energy.txt")
         dropped["energy"] = e.rows_dropped
         baryons = e.mass[:, 0] + e.mass[:, 4]
-        rows.append(("Gas + new stars, end / t=0", f"{baryons[-1] / baryons[0]:.6f} (not judged)"))
+        if baryons[0] > 0:  # Nbody runs have no gas
+            rows.append(
+                ("Gas + new stars, end / t=0", f"{baryons[-1] / baryons[0]:.6f} (not judged)")
+            )
         if not e.has_potential:
             rows.append(("Energy conservation", "not checkable (no EVALPOTENTIAL config param)"))
+        else:
+            etot = (e.e_int + e.e_pot + e.e_kin).sum(axis=1)
+            # with gas, cooling, feedback E is changed
+            # but when only N-body drift in E is a reflection of accuracy
+            why = "not judged" if baryons[0] == 0 else "not judged; cooling/feedback change E"
+            rows.append(
+                ("E_tot, end vs t=0", f"{(etot[-1] - etot[0]) / abs(etot[0]):+.2e} of |E0| ({why})")
+            )
         if s:
             i = int(np.searchsorted(s.time, e.time[-1], side="right")) - 1
             checks.append(
@@ -240,7 +251,8 @@ def main(argv: list[str] | None = None) -> None:
             (
                 "Smallest timestep",
                 f"{tb.min_dt[j] * units.time_myr * 1e3:.3g} kyr (bin {tb.min_bin[j]}, "
-                f"t = {tb.time[j] * units.time_myr:.3g} Myr, {tb.n_hydro[j]} cells)",
+                f"t = {tb.time[j] * units.time_myr:.3g} Myr, "
+                f"{tb.n_grav[j]:,} particles / {tb.n_hydro[j]:,} gas cells",
             )
         )
 

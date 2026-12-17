@@ -116,8 +116,8 @@ User OK'd renaming the 47 point → `t0000-0300` for a 2-segment flag-1 restart 
 0.3068, seg A TimeLimitCPU 7200). **Settled 2026-12-09 (user):** window token = **sim-time
 extent of the dir's logs**: start = TimeBegin (0000 from IC or an in-place flag-1
 continuation; SSSS for a flag-2 start from a snapshot, new dir, `parent`), end = time reached.
-Rename only between jobs and only before anything (products, notes, figures) keys on the
-name; after that, extend into a new dir. Slurm `.out/.err` keep the submitted name.
+Rename only between jobs. (The "after keyed → new dir" half is superseded 2026-12-14, see
+"Same-simulation vs variant".) Slurm `.out/.err` keep the submitted name.
 Restart count lives in metadata.yaml, not the name. Bench table rows pasted into the reference
 sim's Obsidian note (user, 2026-12-09) → bench_ids in it are now keyed (rule 2).
 
@@ -134,6 +134,25 @@ first suspect; bench's subtimers not yet seen. Healthtest comm-variation warning
 in run #1 too → not a sign of the shared node. Memory 1233 MB/task w/o generic (≈2× run #1).
 `stars_vs_sfrtxt` FAIL 0.11%: last energy row is t=0.1949; one large sfr step is ~2.9e-6
 code (0.1% of total) → likely one-step offset vs a relative tol; unconfirmed.
+
+## Comparison window → 0–500 Myr (user, 2026-12-14)
+Sheet compares on 0–500 Myr, not 0–200. Needs edw1 n0047 to 500 → **this is the restart test**
+(the 12-09 2-segment plan), **in place** (rule below). Seg A TimeLimitCPU 14400 (stops ~300 Myr),
+seg B 36000; rename → `t0000-0500` after B. Seg A = job 25048033 (submitted 2026-12-14; diff vs
+`.seg0` copies = exactly TimeMax, TimeLimitCPU, --time, ` 1`). Confirmed on disk: restart.0 written
+2 s after snap_002 + end (final-time restart write). Seg A done: COMPLETED 03:25:36 (= 0.85·14400
++ restart write), clean self-stop at t=0.31354 (~307 Myr), snap_003 written, no `end`, "All
+restart files written successfully", cpu.txt monotone. ~31 Myr/h. Sheet: user added an IC column; no node-use column,
+no n0188 row.
+
+**Same-simulation vs variant (user, 2026-12-14; supersedes the 12-09 "keyed → new dir" rule;
+user expects to iterate).** Restart changing only run control (TimeMax, TimeLimitCPU,
+CpuTimeBetRestartFile, ResubmitOn, TimeBetSnapshot/Statistics, SnapFormat, Slurm script) = same
+sim: same dir, same ID, one note, segments recorded in metadata.yaml (`notes` line per segment
+until a field is designed). Changing any re-read accuracy param (ErrTol*, Min/MaxSizeTimestep,
+TypeOf*Criterion, MaxRMSDisplacementFac; `arepo-smuggle:src/io/restart.cc:228-245`), Config.sh or
+binary = variant: new dir + ID, `parent`, own note. Bench window token: rename between jobs after
+the extension, fix refs by hand; SIM_IDs never need it.
 
 ## Launch set decided 2026-12-10 (user)
 - **Resolution stays edw1** (30M halo) → directly comparable to Puma runs. The 2026-12-08
@@ -210,7 +229,16 @@ code (0.1% of total) → likely one-step offset vs a relative tol; unconfirmed.
   **Done clean:** COMPLETED 0:0, Elapsed 24:27 (≈78 SU), 6 snaps, `end`, Time 0.51135,
   **8884 steps** (edw1 n0192: 14274), Without Generic **46.4 MB/task** (edw1 272), node
   alone (CPUAlloc 192 start/end). n0096 job 448011 (lc05), n0384 448012 (lc[03-04]),
-  started 11:24. filexfer push from Launch: 3 bad passwords → "Connection refused" block.
+  started 11:24. filexfer push from Launch: 3 bad passwords → "Connection refused" block
+  (lifted same day; mirrors on Puma 89–91 MB each + MIRROR_OF).
+- **sh03lr results 2026-12-14** (`smc-scaling/scaling_table_sh03lr.md`, fig
+  `scaling_sh03lr.png`; all 5 COMPLETED, 8747–8907 steps). E 0–500: Launch 192 0.73, 384
+  **0.25 (S 0.98: 2 nodes no faster than 96)**; Puma 94 vs 47 0.70. core-h/Gyr 0–500:
+  Launch 110/152/450, Puma 107/152 → per core Launch ≡ Puma. vs edw1 Launch (1510/1835/2932):
+  13.7×/12.1×/6.5× cheaper (10× N × 1.6× fewer steps; per-step ~8.5×). 384 E rises 0.12→0.29
+  over windows. Init Launch 26/26/60 s, Puma 44/50 s. Memory w/o generic: Launch 56/46/46,
+  Puma 121/57 MB. `$AMMS_PRODUCTS` unset on Puma (machines.yaml fallback →
+  `/xdisk/gbesla/zvladimir/products`); edw1 `scaling.png` rename to `scaling_sh03.png` pending.
   **Corrected 2026-12-14:** edw1 n0047 ran **exclusive** (`run.sh` `--exclusive --mem=0`,
   mtime 18:30 before its 23:01 start; MaxMemSize 9000) — the "shared" claim above is wrong.
   Low-res Puma 47/94 copied from it, both exclusive; run #1 vs n0047 param differ only in
@@ -243,3 +271,34 @@ code (0.1% of total) → likely one-step offset vs a relative tol; unconfirmed.
   → smct1 may be his SMC at his resolution; unverified. Dir holds `ics_smc.hdf5` (51.6 MB,
   mode 640), `ics_lmc.hdf5`, `ics_lmc_smc.hdf5`, `ics_lmc_smc_mw.hdf5` (2.8 GB), subdirs
   `gadget4/`, `makegalaxy/` (params live there, not top level).
+
+## Storage multipliers (measured 2026-12-15) — separate from CPU `gal_mult`
+- Snapshot size ∝ N, CPU isn't: sh03lr vs edw1 `snap_005` 100.9 vs 973.2 MB → **0.104**
+  (CPU ratio 12–14× at 96/192, 6.5× at 384). Snapshots are `snap_NNN.hdf5`.
+- Himansh's lmcsmcmw36 ICs are **gas-free** (types 1 halo, 2 disk, 3 MW bulge, 5 BH).
+  N: SMC 0.5M+1.044M, LMC 4.4M+7.2M, LMC+SMC = exact sum, MW adds 25M halo + 5M disk + 1M
+  bulge. Bytes/particle differ by file (SMC 33 B, LMC 60, combined 64) → **never use IC
+  byte ratios** (gave 13.5/16.3/54.8, wrong).
+- Masses (1e10 Msun): halo SMC 3.59e-6, LMC 4.01e-6, MW 4.00e-6; disk SMC 4.95e-8, LMC 5e-8,
+  **MW disk 1.198e-6 (24× coarser)**, bulge 9.95e-7. → count ratios LMC 7.5, LMC+SMC 8.5
+  valid (equal mass); MW+LMC+SMC 28.6 only at Himansh's coarse MW disk (~106 at 500 Msun).
+  Hydro multiplier unknown (gas cell counts not in these ICs).
+- Sheet review 2026-12-15 (user: no edits): `SMC-Scaling Sims` J uses ×30 not ×12 (J,K 2.5×
+  high); G11 0.81 is a copy of row 5 (S/E/N imply ~0.59 h); N2–N3 are 100–200 Myr pins
+  (0–500 gives 2008 for run #1); Puma 47 rows ran exclusive → billed 94.
+
+**2026-12-17 (user):** smc_003 became a Jahn+23 reproduction (h=0.7, Ethan's params,
+baseline null), not a run #1 + SMUGGLE variant → it is not a clean SMUGGLE cost rung vs
+run #1. Details: `smuggle-config.md`.
+
+## smc_002 (edwnb1 DM+stars) decisions + run #1 timer split (2026-12-16)
+- User agreed: IC file `ics_dwarf_nbody.hdf5`; smc_002 = run #1 Config/params minus gas only
+  (`baseline: smc_001_edw1_sh03`), + EVALPOTENTIAL/OUTPUTPOTENTIAL (recorded change); run #1's
+  `run_make_dwarf.sh` had `--account=ejahn` → gbesla for new jobs. User wants the not-1:1
+  limitations logged explicitly (IC dir README for IC facts, smc_002 `changes`/`notes` for the
+  comparison — proposed, awaiting user).
+- Run #1 cpu.txt final (73761 s, 94 tasks): gas-only timers = voronoi 14.0 + hydro 2.3 +
+  sfrcool 1.2 + ngbtree 0.5 + refine/derefine 0.6 = **18.6%** (mesh build ≫ fluxes). Mixed:
+  treegrav 58.2 + domain 15.7. All-particle: drift 2.7, peano 1.6, restart 1.3, treetimesteps 1.0
+  (gas-only? unchecked). → smc_002 predicted ≤ ~81% of run #1; lower = indirect gas cost
+  (28,727 steps driven by gas timebins).
