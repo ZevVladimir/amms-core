@@ -171,7 +171,7 @@ AREPOs share most filenames). Line numbers are against these commits:
 
 | Alias | Location | Commit | Language |
 |---|---|---|---|
-| `arepo-smuggle` | `~/codes/arepo-smuggle` (laptop read-only + Puma) | `Arepo2-smuggle-mod` d323be6; Puma `puma-buildsystem` changes only `buildsystem/` | C++ |
+| `arepo-smuggle` | `~/codes/arepo-smuggle` (laptop read-only + Puma) | `Arepo2-smuggle-mod` d323be6; Puma `puma-buildsystem` = 2e7d0c9 (2026-09-01), changes only `buildsystem/systypes.make` | C++ |
 | `arepo-grid` | Puma `~/codes/arepo-grid`; laptop `~/smc/ics/make_ics_from_ethan/arepo_grid` (unpatched) | `master` f18a5b80a3 (+ gas-only shift patch on Puma, same lines) | C |
 | `makegalaxy` | Puma `~/codes/makegalaxy` (builds `MakeGalaxy_new`: `module load gnu13/13.2.0 gsl hdf5`); laptop `~/smc/ics/make_ics_from_ethan/MakeGalaxy` (no git, same source) | b7d6ddb (2026-11-18 import, source sha256 `9b1535d8…`, unchanged → old line numbers valid); source of `MakeGalaxy_new`, **not** of `MakeGalaxy_puma9_modified_bulge` | C |
 

@@ -11,8 +11,40 @@ Read before proposing anything about rerunning Himansh's lmcsmcmw36 ICs.
   0.976 → 0.997, = the smoke "rate"), then ~+2.5e-4/unit, +2.2e-3 at t=7; 2K/|W| 0.996–1.000
   throughout. Stable. run-summary fixes for N-body (nan baryon row, "0 cells", Myr rounding,
   + E_tot drift row) proposed 2026-12-17.
-- **Next run: `mwlmcsmc_001_hrmwlmcsmc1_nbody`** (vault note exists, status planned). Not
-  built. Needs: Config = smc_004's + **INPUT_IN_DOUBLEPRECISION** (IC is float64); params
+- **`mwlmcsmc_001_hrmwlmcsmc1_nbody` SUBMITTED 2026-12-17, job 25079191** (Puma 1 node, 94
+  tasks, 96 h; ic_tag PASS; param fixes verified). Accuracy test job 25079208 in
+  `_smoke_hrmwlmcsmc1` (ErrTolForceAcc 0.0005, TimeMax 0.001): compare t=0 Epot with
+  −4,381,010 (ours @0.005) / −4,386,168 (Gadget-4). Then delete its snap_000.
+  First try died: TimeMax must be > MaxSizeTimestep (`check_parameters`, parameters.cc:3421)
+  → TimeMax 0.01. **Result: Epot(t=0) −4,386,780 at 0.0005** (Gadget-4 −4,386,168, 1.4e-4
+  apart; ours @0.005 was 1.3e-3 off) and E_tot 0→0.01 +1.1e-4 (vs ~1e-3 at 0.005) → the gap is
+  AREPO tree accuracy; at the same nominal ErrTolForceAcc AREPO's potential is ~10× worse than
+  Gadget-4's. **Decided (user 2026-12-17): keep production @0.005** ("same params, different
+  code"); a tighter-tolerance `mwlmcsmc_002` only if the comparison quantities (orbits,
+  projections, DM profiles) turn out to need it. Cost to t=9.8 Myr: 0.0005 = 37.0 Myr/wall-h,
+  64 steps vs production 84.2 (early, incl. init) → ≤2.3× → ~80 h / ~7.4k core-h for TimeMax
+  3 at 0.0005 (over 0.85×96 h; would need a longer --time or 2 segments). 0.001–0.002 cheaper,
+  unmeasured. Production −1.31e-3 at t=0.058 = same as smoke @0.005 (reproducible).
+  History:
+  2026-12-17: Puma, TimeBetSnapshot 0.01 (user; 301 snaps ~1 TB, on his 0.005 grid). Run dir
+  made, Config.sh = smc_004 + INPUT_IN_DOUBLEPRECISION (diff verified); smc_004 run.sh had no
+  `--chdir`. Param edits proposed (TimeMax 3, ε 0.05 types 1–5, --time 96 h / TimeLimitCPU
+  345600), then IC link, build, smoke `_smoke_hrmwlmcsmc1` (TimeMax 0.02).
+  **Smoke 2026-12-17:** ran TimeMax 3 + TimeLimitCPU 3600 → stopped at 0.85 h, t=0.0738.
+  84.9 Myr/wall-h → ~35 h for TimeMax 3 (early-time; run #1 smoke over-predicted ~2×).
+  t0 masses pass (double read OK), peak 299 MB/task (6.6%), snapshot 2.80 GiB (→ ~0.85 TB
+  at 0.01), restart set 5.7 GiB, treegrav 89%. **Smoke usedvalues had 16 projected snaps =
+  TimeBetSnapshot still 0.2** → asked user to check $R param.txt + softening. **E_tot
+  −1.36e-3 at t=0.074** vs his Gadget-4 +4.0e-5 at 0.10. Heads compared: Ekin t=0 equal
+  (2079230 vs 2079233), **Epot t=0 differs 0.12%** (−4381010 vs −4386168) → static
+  potential-evaluation difference, not evolution. After t=0.012 no trend, ±2e3 (1e-3) wobble;
+  hypothesis: tree potential error at ErrTolForceAcc 0.005 (+ stale potentials of inactive
+  particles at stats time) — unverified. Proposed: submit, plus a step-0 test at
+  ErrTolForceAcc 0.0005 in parallel. Non-cosmo AREPO ignores SofteningMaxPhys
+  (`arepo-smuggle:src/gravtree/grav_softening.cc:36-48`); self-term added back in
+  `arepo-smuggle:src/logs/global.cc:270`. $R param.txt had TimeBetSnapshot 0.2 (comment
+  only edited) and MaxPhys edits off by one line (Type0 0.05, Type1 0.08) — fixes asked.
+  Original plan: Needs: Config = smc_004's + **INPUT_IN_DOUBLEPRECISION** (IC is float64); params
   from `param_lmc_smc_mw.txt` (= my first param.txt: ε 0.05 all collisionless, TimeMax 3);
   machine + cadence decided after smc_004's real cost (estimate ~41 h on 94 Puma tasks, ±2×
   → likely 2 flag-1 segments; his Gadget-4 took 45.1 h on 92 tasks). Run dir

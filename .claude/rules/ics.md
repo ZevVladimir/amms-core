@@ -40,7 +40,10 @@ broken file. `.parameters` is `%g` (6 sig. digits, ~5e-6 rel) → `MASS_RTOL = 1
 - **`edwnb1` (planned, 2026-12-07)** = DM+stars cost control: edw1 input with
   `MD 0.0070310` (=0.0445×0.158, keeps stellar disk mass), `GasFraction 0`, `N_GAS 0`,
   new OutputFile; all else same. Halo +3.9% (absorbs gas mass, `makegalaxy:structure.c:88-90`),
-  new random draws, no grid step. Location/filename not decided.
+  new random draws, no grid step. **Registered 2026-12-17**:
+  `/groups/gbesla/zvladimir/ics/ethan_dwarf_nbody/ics_dwarf_nbody.hdf5`, sha256 `585b6343d6d4…`;
+  MassTable [0, 5.26676e-8, 5.59674e-8, 3.98005e-8]; ic-sanity all PASS; MakeGalaxy_new
+  sha256 `d657f162…` = edw1's binary; ~18 h wall; `ic-plots` ran (gas-free OK).
 - **`edwlr1` (in progress, 2026-12-14)** = edw1 ×0.1 N every component,
   `/groups/gbesla/zvladimir/ics/ethan_dwarf_1e5/`. Input diff vs edw1 = N_* + OutputDir/File
   only (verified). Stage-1 `ics_dwarf_live_1e5.hdf5` sha256 `77174c4236ee41ac…` (in
@@ -139,6 +142,10 @@ broken file. `.parameters` is `%g` (6 sig. digits, ~5e-6 rel) → `MASS_RTOL = 1
   (`makegalaxy:haloset.c:154-162`, same `makegalaxy:bulgeset.c:118-126`) recomputes
   `comp_phi` on every rejection at a fixed position; hoisting it is exact (`srand48(666)`,
   no global writes). Makefile also has `OPTIMIZE = -g` (-O0).
+  **Speedup plan (user, 2026-12-17):** exact first (hoist + `-O2`, h5diff vs old binary and
+  vs edwlr1 stage-1), measure, then decide on non-exact routes (OpenMP + per-particle RNG,
+  phi-table interp). Overnight is enough for now. Phase 1 = gprof on edw1 input with N ÷100.
+  Binary/branch names undecided. Plan: `~/.claude/plans/i-want-to-look-serialized-cosmos.md`.
 - smc_test `FactorForSofterEQS=1`: vertical structure solved with SH03 eff. EOS
   (`makegalaxy:effmodel.c:166`) but `u` written flat 1e4 K and SMUGGLE has no eff. EOS →
   expect vertical collapse at t=0. Dwarf used 0, consistent. `U4MOD` off.

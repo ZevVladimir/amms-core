@@ -300,5 +300,12 @@ run #1. Details: `smuggle-config.md`.
 - Run #1 cpu.txt final (73761 s, 94 tasks): gas-only timers = voronoi 14.0 + hydro 2.3 +
   sfrcool 1.2 + ngbtree 0.5 + refine/derefine 0.6 = **18.6%** (mesh build ≫ fluxes). Mixed:
   treegrav 58.2 + domain 15.7. All-particle: drift 2.7, peano 1.6, restart 1.3, treetimesteps 1.0
-  (gas-only? unchecked). → smc_002 predicted ≤ ~81% of run #1; lower = indirect gas cost
+  (**gas-only**: `TREE_BASED_TIMESTEPS` = gas signal-speed criterion, `arepo-smuggle:src/time_integration/timestep.cc:94` → floor 19.6%). → smc_002 predicted ≤ ~81% of run #1; lower = indirect gas cost
   (28,727 steps driven by gas timebins).
+- **smc_002 smoke (job 25079320, 2026-12-17, `~/sims/smc/_smoke_edwnb1`, 94 tasks):** 0→0.01 in
+  **32 steps** (run #1 ≈ 994 to 0.0102 → gas drives ~30× the step count). total 422.9 s, init
+  81.3 s, restart write 19.9, i/o 6.1 → ~316 s per 0.01 steady → est. ~9 h for 1 Gyr (≈0.44×
+  run #1's 20.5 h; first-window estimate, unverified). treegrav 86.8%. energy.txt t=0 masses =
+  header; Epot −6796.83 (EVALPOTENTIAL OK); 2K/|W| 1.014; usedvalues = param.txt (no defaults).
+  Snapshot 923 MB (double + potential); one restart set 4.0 GB. Needed `env.sh` copied with
+  run.sh (first submit died: libhdf5.so.310 not found).

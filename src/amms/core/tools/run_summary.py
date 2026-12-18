@@ -73,9 +73,7 @@ def resolve_ic(run_dir: Path, ic_arg: Path | None, params: dict[str, str]):
         ]
     if tag:
         return path, [ics.check_ic_tag(tag, path, registry)]
-    return path, [
-        CheckResult("ic_tag", Status.WARN, None, None, "run dir is not a SIM_ID; IC unverified")
-    ]
+    return None, [CheckResult("ic_found", Status.WARN, str(path), None, "no IC; t=0 not compared")]
 
 
 def plot_health(
@@ -252,7 +250,7 @@ def main(argv: list[str] | None = None) -> None:
                 "Smallest timestep",
                 f"{tb.min_dt[j] * units.time_myr * 1e3:.3g} kyr (bin {tb.min_bin[j]}, "
                 f"t = {tb.time[j] * units.time_myr:.3g} Myr, "
-                f"{tb.n_grav[j]:,} particles / {tb.n_hydro[j]:,} gas cells",
+                f"{tb.n_grav[j]:,} particles / {tb.n_hydro[j]:,} gas cells)",
             )
         )
 
