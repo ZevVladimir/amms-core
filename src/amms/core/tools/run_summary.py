@@ -73,7 +73,9 @@ def resolve_ic(run_dir: Path, ic_arg: Path | None, params: dict[str, str]):
         ]
     if tag:
         return path, [ics.check_ic_tag(tag, path, registry)]
-    return None, [CheckResult("ic_found", Status.WARN, str(path), None, "no IC; t=0 not compared")]
+    return None, [
+        CheckResult("ic_hash", Status.WARN, str(path), None, "no SIM_ID tag; sha256 not checked")
+    ]
 
 
 def plot_health(
